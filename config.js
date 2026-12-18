@@ -1,5 +1,5 @@
 // REPLACE THIS WITH YOUR DEPLOYED GOOGLE APPS SCRIPT WEB APP URL
-const API_URL = "https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbz4SvYi27SxjoBFUAbkKWdpxUayNxnKlg1yxD_2t0MYZlFFVMxuc4lC1CYTQ20h8I9Ugg/exec";
 
 const COURIER_MASTER = {
   "Professional Courier": "https://www.tpcexpress.com/track-status/?awb=",
