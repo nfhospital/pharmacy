@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Track Order & Pay - Neuro Foundation Hospital</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    .theme-bg { background-color: #078c80; }
+    .theme-text { color: #078c80; }
+    .theme-border { border-color: #078c80; }
+  </style>
+</head>
+<body class="bg-gray-100 font-sans antialiased text-gray-800 min-h-screen pb-10">
+
+  <header class="theme-bg text-white p-4 shadow-md text-center">
+    <h1 class="text-lg font-black"><i class="fa-solid fa-truck-medical mr-1"></i> NEURO FOUNDATION PHARMACY</h1>
+    <p class="text-xs opacity-90">Live Order Tracking & Online Payment</p>
+  </header>
+
+  <main class="p-4 max-w-md mx-auto space-y-4">
+    <!-- SEARCH BOX -->
+    <div class="bg-white p-4 rounded-2xl shadow-sm flex gap-2">
+      <input type="text" id="orderInput" placeholder="Enter Order ID (e.g. ORD-5001)" class="flex-1 border-2 rounded-xl px-3 py-2 font-bold uppercase outline-none focus:border-[#078c80]">
+      <button onclick="trackNow()" class="theme-bg text-white px-4 py-2 rounded-xl font-black shadow">Track</button>
+    </div>
+
+    <div id="loadingBox" class="hidden text-center p-8 bg-white rounded-2xl shadow-sm">
+      <i class="fa-solid fa-spinner fa-spin text-3xl theme-text"></i>
+      <p class="text-sm font-bold text-gray-500 mt-2">Fetching live status...</p>
+    </div>
+
+    <div id="resultBox" class="hidden space-y-4">
+      <!-- ORDER STATUS CARD -->
+      <div class="bg-white rounded-2xl shadow-md p-5 border-t-4 theme-border">
+        <div class="flex justify-between items-start mb-3">
+          <div>
+            <span id="oId" class="text-xs font-black bg-gray-100 px-2 py-1 rounded text-gray-600"></span>
+            <h2 id="pName" class="text-xl font-black text-gray-800 mt-1"></h2>
+            <p id="oDate" class="text-xs text-gray-400 font-bold"></p>
+          </div>
+          <span id="oStatusBadge" class="text-xs font-black px-2.5 py-1 rounded-full uppercase"></span>
+        </div>
+
+        <!-- PROGRESS BAR -->
+        <div id="stepper" class="mt-4 pt-3 border-t space-y-2 text-xs font-bold"></div>
+
+        <!-- COURIER INFO -->
+        <div id="courierBox" class="hidden mt-4 bg-blue-50 border border-blue-200 p-3 rounded-xl">
+          <div class="text-[10px] font-black text-blue-600 uppercase">Courier & Tracking</div>
+          <div id="cName" class="font-black text-sm text-gray-800 mt-0.5"></div>
+          <div id="cAwb" class="font-bold text-xs text-gray-600"></div>
+          <a id="cLink" href="#" target="_blank" class="hidden mt-2 inline-block bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold">
+            <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i> Track on Courier Website
+          </a>
+        </div>
+      </div>
+
+      <!-- BILL & FIXED-AMOUNT UPI PAYMENT CARD -->
+      <div id="paymentCard" class="hidden bg-white rounded-2xl shadow-md p-5 border-t-4 border-purple-600">
+        <h3 class="font-black text-base text-gray-800 mb-3"><i class="fa-solid fa-indian-rupee-sign text-purple-600 mr-1"></i> Billing & Payment</h3>
+
+        <div class="bg-gray-50 p-3 rounded-xl text-sm font-bold space-y-1 mb-4 border">
+          <div class="flex justify-between"><span>Medicine Bill</span><span id="bMed"></span></div>
+          <div class="flex justify-between"><span>Courier Charges</span><span id="bCour"></span></div>
+          <div class="flex justify-between text-base font-black border-t pt-1.5 mt-1.5 theme-text">
+            <span>Total Payable</span><span id="bTotal"></span>
+          </div>
+        </div>
+
+        <!-- PAID BADGE -->
+        <div id="paidNotice" class="hidden bg-green-50 border border-green-200 p-4 rounded-xl text-center">
+          <i class="fa-solid fa-circle-check text-3xl text-green-600 mb-1"></i>
+          <div class="font-black text-green-700">Payment Received</div>
+          <div id="paidTxn" class="text-xs font-bold text-gray-600 mt-1"></div>
+        </div>
+
+        <!-- VERIFICATION PENDING BADGE -->
+        <div id="verifyNotice" class="hidden bg-yellow-50 border border-yellow-200 p-4 rounded-xl text-center">
+          <i class="fa-solid fa-clock text-3xl text-yellow-600 mb-1"></i>
+          <div class="font-black text-yellow-800">Payment Verification Pending</div>
+          <div id="verifyTxn" class="text-xs font-bold text-gray-600 mt-1"></div>
+          <p class="text-[11px] text-gray-500 mt-1">Our accounts team is verifying your UTR. Your order will be dispatched shortly.</p>
+        </div>
+
+        <!-- DYNAMIC FIXED-AMOUNT UPI QR SECTION -->
+        <div id="upiPaySection" class="hidden text-center">
+          <div class="text-xs font-black text-purple-700 uppercase mb-2">Scan Fixed-Amount UPI QR</div>
+          <div id="qrCanvas" class="inline-block p-3 bg-white border-2 border-purple-200 rounded-2xl shadow-sm"></div>
+          <div id="upiIdText" class="text-xs font-bold text-gray-500 mt-2"></div>
+
+          <a id="upiDeepLink" href="#" class="block w-full bg-purple-600 text-white font-black py-3 rounded-xl shadow-lg mt-3 hover:bg-purple-700">
+            <i class="fa-solid fa-mobile-screen-button mr-1"></i> Pay Now via GPay / PhonePe / UPI
+          </a>
+
+          <form onsubmit="submitPaymentProof(event)" class="mt-5 pt-4 border-t text-left space-y-2.5">
+            <div class="text-xs font-black text-gray-700 uppercase">Already Paid? Submit UTR for Instant Verification</div>
+            <input type="text" id="utrInput" placeholder="Enter 12-digit UTR / Transaction ID *" class="w-full border-2 p-2.5 rounded-xl font-bold uppercase text-sm outline-none focus:border-purple-600" required>
+            <label class="block text-[11px] font-bold text-gray-500">Payment Screenshot (Optional)</label>
+            <input type="file" id="proofFile" accept="image/*" class="w-full text-xs border-2 p-1.5 rounded-xl bg-gray-50">
+            <button type="submit" id="proofBtn" class="w-full theme-bg text-white font-black py-2.5 rounded-xl shadow">Submit Payment Proof</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script>
+    let currentOrderId = "";
+
+    window.onload = () => {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get('id');
+      if (id) {
+        document.getElementById('orderInput').value = id;
+        trackNow();
+      }
+    };
+
+    async function trackNow() {
+      const id = document.getElementById('orderInput').value.trim().toUpperCase();
+      if (!id) return;
+      currentOrderId = id;
+      document.getElementById('loadingBox').classList.remove('hidden');
+      document.getElementById('resultBox').classList.add('hidden');
+
+      try {
+        const res = await apiCall('publicTrack', { orderId: id });
+        document.getElementById('loadingBox').classList.add('hidden');
+        if (!res.success) return Swal.fire('Not Found', res.message, 'warning');
+
+        renderOrder(res.order, res.hospital);
+      } catch (e) {
+        document.getElementById('loadingBox').classList.add('hidden');
+        Swal.fire('Error', 'Unable to connect to server.', 'error');
+      }
+    }
+
+    function renderOrder(o, h) {
+      document.getElementById('resultBox').classList.remove('hidden');
+      document.getElementById('oId').innerText = o.orderId;
+      document.getElementById('pName').innerText = o.patientName;
+      document.getElementById('oDate').innerText = 'Ordered: ' + o.createDate;
+
+      const badge = document.getElementById('oStatusBadge');
+      badge.innerText = o.status;
+      badge.className = 'text-xs font-black px-2.5 py-1 rounded-full uppercase ' +
+        (['Courier Sent', 'Patient Notified'].includes(o.status) ? 'bg-green-100 text-green-700' :
+         ['Doctor Rejected', 'Cancelled', 'Courier Returned'].includes(o.status) ? 'bg-red-100 text-red-700' : 'bg-yellow-100 text-yellow-800');
+
+      // Stepper
+      const steps = [
+        { label: 'Order Received', done: true },
+        { label: 'Doctor / Pharmacy Review', done: ['Doctor Approved', 'Courier Sent', 'Patient Notified'].includes(o.status) },
+        { label: 'Dispatched via Courier', done: ['Courier Sent', 'Patient Notified'].includes(o.status) }
+      ];
+      document.getElementById('stepper').innerHTML = steps.map(s =>
+        `<div class="flex items-center gap-2 ${s.done ? 'text-green-600' : 'text-gray-400'}">
+          <i class="fa-solid ${s.done ? 'fa-circle-check' : 'fa-regular fa-circle'}"></i><span>${s.label}</span>
+        </div>`
+      ).join('');
+
+      // Courier
+      const cBox = document.getElementById('courierBox');
+      if (o.courierName && o.trackingNo) {
+        cBox.classList.remove('hidden');
+        document.getElementById('cName').innerText = o.courierName;
+        document.getElementById('cAwb').innerText = 'AWB / Tracking No: ' + o.trackingNo;
+        const base = COURIER_MASTER[o.courierName] || '';
+        const cLink = document.getElementById('cLink');
+        if (base) {
+          cLink.href = base + encodeURIComponent(o.trackingNo);
+          cLink.classList.remove('hidden');
+        } else cLink.classList.add('hidden');
+      } else cBox.classList.add('hidden');
+
+      // Billing & UPI Payment
+      const pCard = document.getElementById('paymentCard');
+      if (o.totalAmount > 0) {
+        pCard.classList.remove('hidden');
+        document.getElementById('bMed').innerText = 'Rs. ' + o.medBill.toFixed(2);
+        document.getElementById('bCour').innerText = 'Rs. ' + o.courierBill.toFixed(2);
+        document.getElementById('bTotal').innerText = 'Rs. ' + o.totalAmount.toFixed(2);
+
+        document.getElementById('paidNotice').classList.add('hidden');
+        document.getElementById('verifyNotice').classList.add('hidden');
+        document.getElementById('upiPaySection').classList.add('hidden');
+
+        if (o.paymentStatus === 'Received') {
+          document.getElementById('paidNotice').classList.remove('hidden');
+          document.getElementById('paidTxn').innerText = o.transactionId ? ('Ref: ' + o.transactionId) : 'Paid';
+        } else if (o.paymentStatus === 'Verification Pending') {
+          document.getElementById('verifyNotice').classList.remove('hidden');
+          document.getElementById('verifyTxn').innerText = 'Submitted UTR: ' + o.transactionId;
+        } else if (h.upiId && !['Cancelled', 'Doctor Rejected', 'Courier Returned'].includes(o.status)) {
+          document.getElementById('upiPaySection').classList.remove('hidden');
+          const upiUri = `upi://pay?pa=${encodeURIComponent(h.upiId)}&pn=${encodeURIComponent(h.upiPayeeName)}&am=${o.totalAmount.toFixed(2)}&cu=INR&tn=${encodeURIComponent(o.orderId)}`;
+          document.getElementById('upiDeepLink').href = upiUri;
+          document.getElementById('upiIdText').innerText = `UPI ID: ${h.upiId} • Amount Locked: Rs.${o.totalAmount.toFixed(2)}`;
+          const qrDiv = document.getElementById('qrCanvas');
+          qrDiv.innerHTML = '';
+          new QRCode(qrDiv, { text: upiUri, width: 190, height: 190 });
+        }
+      } else {
+        pCard.classList.add('hidden');
+      }
+    }
+
+    async function submitPaymentProof(e) {
+      e.preventDefault();
+      const btn = document.getElementById('proofBtn');
+      btn.disabled = true;
+      btn.innerText = 'Submitting...';
+      try {
+        const payload = {
+          orderId: currentOrderId,
+          transactionId: document.getElementById('utrInput').value.trim()
+        };
+        const f = document.getElementById('proofFile');
+        if (f.files.length > 0) payload.proofBase64 = await fileToBase64(f.files[0]);
+
+        const res = await apiCall('publicSubmitPaymentProof', payload);
+        if (res.success) {
+          Swal.fire('Submitted!', res.message, 'success');
+          trackNow();
+        } else {
+          Swal.fire('Error', res.message, 'error');
+        }
+      } catch (err) {
+        Swal.fire('Error', 'Upload failed. Try again.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerText = 'Submit Payment Proof';
+      }
+    }
+  </script>
+</body>
+</html>
