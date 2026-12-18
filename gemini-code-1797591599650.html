@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Neuro Foundation - Pharmacy Portal v2.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    body { background-color: #f3f4f6; }
+    .hidden { display: none !important; }
+    .spinner { border-top-color: #078c80; animation: spin 1s linear infinite; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .theme-bg { background-color: #078c80; }
+    .theme-text { color: #078c80; }
+    .theme-border { border-color: #078c80; }
+    .theme-hover:hover { background-color: #067369; }
+    .focus-theme:focus { border-color: #078c80; outline: none; }
+  </style>
+</head>
+<body class="font-sans antialiased text-gray-800">
+
+  <!-- LOADER -->
+  <div id="loader" class="fixed inset-0 bg-white/90 z-[100] flex flex-col justify-center items-center hidden">
+    <div class="border-4 border-gray-200 rounded-full w-12 h-12 spinner"></div>
+    <p class="mt-3 font-bold theme-text text-sm" id="loaderText">Processing...</p>
+  </div>
+
+  <!-- LOGIN SCREEN (Open Admin Signup Removed for Security) -->
+  <div id="authScreen" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl p-7 w-full max-w-md border-t-4 theme-border">
+      <div class="text-center mb-6">
+        <i class="fa-solid fa-hospital text-5xl theme-text mb-2"></i>
+        <h1 class="text-2xl font-black text-gray-800">Neuro Foundation</h1>
+        <p class="text-sm text-gray-500 font-semibold">Pharmacy Order Portal v2.0</p>
+      </div>
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <input type="text" id="username" placeholder="Username" class="w-full border-2 rounded-xl p-3 focus-theme font-bold" required>
+        <input type="password" id="password" placeholder="Password" class="w-full border-2 rounded-xl p-3 focus-theme font-bold" required>
+        <button type="submit" class="w-full theme-bg text-white font-black py-3 rounded-xl shadow-lg theme-hover">Secure Login</button>
+      </form>
+      <div class="mt-6 flex justify-between items-center text-xs font-bold border-t pt-4 text-gray-400">
+        <span><i class="fa-solid fa-shield-halved theme-text"></i> Contact Admin for New Account</span>
+        <button type="button" onclick="runSetup()" class="hover:text-red-500"><i class="fa-solid fa-cogs"></i> Setup DB</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN DASHBOARD -->
+  <div id="appScreen" class="hidden min-h-screen pb-24">
+    <!-- NAVBAR -->
+    <header class="theme-bg text-white px-4 py-3 shadow-md sticky top-0 z-40">
+      <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <i class="fa-solid fa-notes-medical text-xl"></i>
+          <div class="truncate">
+            <div class="font-black text-sm sm:text-base truncate" id="roleTitle">Dashboard</div>
+            <div class="text-[10px] opacity-80 font-bold" id="archiveIndicator">Active Financial Year</div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <select id="fySelector" onchange="changeFinancialYear()" class="bg-white/20 text-white text-xs font-bold px-2 py-1.5 rounded-lg outline-none border border-white/30">
+          </select>
+          <button id="toggleNewOrderBtn" onclick="toggleReceptionForm()" class="hidden bg-yellow-400 text-gray-900 px-2.5 py-1.5 rounded-lg text-xs font-black shadow">
+            <i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">New Order</span>
+          </button>
+          <button onclick="fetchOrders(true)" class="bg-white/20 hover:bg-white/30 px-2.5 py-1.5 rounded-lg text-xs font-bold" title="Refresh">
+            <i class="fa-solid fa-rotate"></i>
+          </button>
+          <button onclick="exportCSV()" class="bg-white theme-text px-2.5 py-1.5 rounded-lg text-xs font-black shadow" title="Export CSV">
+            <i class="fa-solid fa-file-csv"></i>
+          </button>
+          <button id="adminPanelBtn" onclick="openAdminModal()" class="hidden bg-gray-900 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold shadow" title="Master Settings & Users">
+            <i class="fa-solid fa-sliders"></i> <span class="hidden md:inline">Master</span>
+          </button>
+          <button onclick="logout()" class="bg-red-500 hover:bg-red-600 px-2.5 py-1.5 rounded-lg text-xs font-bold shadow" title="Logout">
+            <i class="fa-solid fa-power-off"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="p-3 sm:p-4 max-w-7xl mx-auto">
+      <!-- SMART STATS -->
+      <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 mb-4">
+        <div class="bg-white border-l-4 border-gray-500 p-2.5 rounded-xl shadow-sm text-center">
+          <div class="text-lg font-black text-gray-800" id="statTotal">0</div>
+          <div class="text-[10px] font-bold text-gray-500 uppercase">Total</div>
+        </div>
+        <div class="bg-white border-l-4 border-yellow-400 p-2.5 rounded-xl shadow-sm text-center">
+          <div class="text-lg font-black text-gray-800" id="statProcessing">0</div>
+          <div class="text-[10px] font-bold text-gray-500 uppercase">In-Process</div>
+        </div>
+        <div class="bg-white border-l-4 border-green-500 p-2.5 rounded-xl shadow-sm text-center">
+          <div class="text-lg font-black text-gray-800" id="statShipped">0</div>
+          <div class="text-[10px] font-bold text-gray-500 uppercase">Shipped</div>
+        </div>
+        <div class="bg-white border-l-4 border-purple-500 p-2.5 rounded-xl shadow-sm text-center">
+          <div class="text-lg font-black text-purple-700" id="statVerify">0</div>
+          <div class="text-[10px] font-bold text-gray-500 uppercase">UPI Verify</div>
+        </div>
+        <div class="bg-white border-l-4 border-red-400 p-2.5 rounded-xl shadow-sm text-center">
+          <div class="text-sm sm:text-base font-black text-red-600">₹<span id="statRevPending">0</span></div>
+          <div class="text-[10px] font-bold text-gray-500 uppercase">Cash Pending</div>
+        </div>
+        <div class="bg-white border-l-4 theme-border p-2.5 rounded-xl shadow-sm text-center">
+          <div class="text-sm sm:text-base font-black theme-text">₹<span id="statRevReceived">0</span></div>
+          <div class="text-[10px] font-bold text-gray-500 uppercase">Cash Received</div>
+        </div>
+      </div>
+
+      <!-- RECEPTION CREATE ORDER FORM (Collapsible) -->
+      <div id="receptionView" class="hidden bg-white p-5 rounded-2xl shadow-md mb-5 border-t-4 theme-border max-w-2xl mx-auto">
+        <div class="flex justify-between items-center mb-3">
+          <h2 class="font-black text-base"><i class="fa-solid fa-user-plus theme-text mr-1"></i> Create New Order</h2>
+          <button onclick="toggleReceptionForm()" class="text-gray-400 hover:text-gray-700"><i class="fa-solid fa-times text-lg"></i></button>
+        </div>
+        <form id="newOrderForm" onsubmit="submitOrder(event)" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <select id="receptionStaff" class="w-full border-2 p-2.5 rounded-xl focus-theme font-bold text-sm" required>
+              <option value="" disabled selected>Select Staff Name</option>
+            </select>
+            <select id="paymentType" class="w-full border-2 p-2.5 rounded-xl focus-theme font-bold text-sm" required>
+              <option value="COD">COD (Collect Cash)</option>
+              <option value="PREPAID">PREPAID (Online UPI)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <input type="text" id="nfNumber" placeholder="NF Number" class="w-full border-2 p-2.5 rounded-xl focus-theme font-bold uppercase text-sm" onblur="fetchPatientDetails()" required>
+            <input type="tel" id="mobile" placeholder="Mobile Number" class="w-full border-2 p-2.5 rounded-xl focus-theme font-bold text-sm" required>
+          </div>
+          <div id="patientHistoryBox" class="hidden bg-blue-50 border border-blue-200 p-2.5 rounded-xl">
+            <div class="text-[10px] font-black text-blue-600 uppercase mb-1">Previous Orders</div>
+            <ul id="historyList" class="text-xs space-y-1 font-semibold text-gray-700"></ul>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <input type="text" id="patientName" placeholder="Patient Name" class="col-span-2 w-full border-2 p-2.5 rounded-xl focus-theme font-bold text-sm" required>
+            <input type="number" id="daysOfMeds" placeholder="Days" class="w-full border-2 p-2.5 rounded-xl focus-theme font-bold bg-[#f0f9f8] text-sm" required>
+          </div>
+          <textarea id="address" placeholder="Full Delivery Address" rows="2" class="w-full border-2 p-2.5 rounded-xl focus-theme font-bold text-sm" required></textarea>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <input type="text" id="receptionRemarks" placeholder="Remarks (Optional)" class="w-full border-2 p-2.5 rounded-xl focus-theme font-bold text-sm">
+            <input type="file" id="prescriptionFile" accept="image/*,.pdf" class="w-full text-xs border-2 p-2 rounded-xl bg-gray-50">
+          </div>
+          <button type="submit" class="w-full theme-bg text-white py-3 rounded-xl font-black shadow-lg theme-hover">Process Order</button>
+        </form>
+      </div>
+
+      <!-- COMPLETE FILTERS BAR -->
+      <div class="mb-4 bg-white p-3 sm:p-4 rounded-2xl shadow-sm border border-gray-100 space-y-3">
+        <div class="flex flex-col md:flex-row gap-2">
+          <div class="relative flex-1">
+            <input type="text" id="globalSearch" placeholder="Search Order ID, NF, Patient Name, Mobile, AWB, Bill No..." class="w-full border-2 p-2.5 pl-9 rounded-xl focus-theme font-bold text-sm" onkeydown="if(event.key==='Enter'){currentPage=1;fetchOrders(true);}">
+            <i class="fa-solid fa-search absolute left-3 top-3.5 text-gray-400"></i>
+          </div>
+          <button onclick="currentPage=1;fetchOrders(true)" class="theme-bg text-white px-5 py-2.5 rounded-xl font-black text-sm shadow">Search</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+          <div class="flex items-center gap-1.5 bg-gray-50 p-2 rounded-xl border text-xs font-bold">
+            <span class="text-gray-500">From:</span>
+            <input type="date" id="fromDate" class="bg-transparent flex-1 outline-none" onchange="currentPage=1;fetchOrders(true)">
+          </div>
+          <div class="flex items-center gap-1.5 bg-gray-50 p-2 rounded-xl border text-xs font-bold">
+            <span class="text-gray-500">To:</span>
+            <input type="date" id="toDate" class="bg-transparent flex-1 outline-none" onchange="currentPage=1;fetchOrders(true)">
+          </div>
+          <div class="flex items-center gap-1.5 bg-gray-50 p-2 rounded-xl border text-xs font-bold">
+            <span class="text-gray-500">Month:</span>
+            <input type="month" id="monthFilter" class="bg-transparent flex-1 outline-none" onchange="handleMonthFilter()">
+          </div>
+          <button onclick="clearAllFilters()" class="bg-white border-2 theme-border theme-text px-3 py-2 rounded-xl text-xs font-black hover:bg-[#f0f9f8]">
+            <i class="fa-solid fa-eraser mr-1"></i> Reset All Filters
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <select id="statusFilter" class="border-2 p-2 rounded-xl focus-theme font-bold text-xs text-gray-700" onchange="currentPage=1;fetchOrders(true)">
+            <option value="All">Status: All</option>
+            <option value="Order Received">Order Received (New)</option>
+            <option value="Pending Doctor Approval">Pending Doctor Approval</option>
+            <option value="Doctor Approved">Doctor Approved</option>
+            <option value="Doctor Rejected">Doctor Rejected</option>
+            <option value="Courier Sent">Courier Sent (Dispatched)</option>
+            <option value="Patient Notified">Patient Notified</option>
+            <option value="Payment Pending">Payment Pending (Shipped)</option>
+            <option value="Payment Received">Payment Received</option>
+            <option value="Courier Returned">Courier Returned</option>
+            <option value="Delayed">Delayed</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+
+          <select id="payModeFilter" class="border-2 p-2 rounded-xl focus-theme font-bold text-xs text-gray-700" onchange="currentPage=1;fetchOrders(true)">
+            <option value="All">Payment Mode: All</option>
+            <option value="COD">COD Only</option>
+            <option value="PREPAID">PREPAID Only</option>
+          </select>
+
+          <select id="payStatusFilter" class="border-2 p-2 rounded-xl focus-theme font-bold text-xs text-gray-700" onchange="currentPage=1;fetchOrders(true)">
+            <option value="All">Payment Status: All</option>
+            <option value="Pending">Pending</option>
+            <option value="Verification Pending">UPI Verification Pending</option>
+            <option value="Received">Received (Paid)</option>
+            <option value="Returned">Returned</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- ORDERS GRID -->
+      <div id="ordersContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- PAGINATION BAR -->
+      <div id="paginationBar" class="hidden mt-6 flex justify-between items-center bg-white p-3 rounded-xl shadow-sm border">
+        <button id="prevBtn" onclick="changePage(-1)" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-xs font-black disabled:opacity-40">← Prev</button>
+        <span id="pageInfo" class="text-xs font-black text-gray-600"></span>
+        <button id="nextBtn" onclick="changePage(1)" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-xs font-black disabled:opacity-40">Next →</button>
+      </div>
+    </div>
+
+    <!-- ACCOUNTS BULK PAYMENT BAR -->
+    <div id="accountsBulkBar" class="hidden fixed bottom-0 left-0 right-0 bg-white border-t-2 border-purple-200 p-3 sm:p-4 shadow-2xl flex justify-between items-center z-50">
+      <div>
+        <div class="text-xs font-bold text-gray-500">Selected: <span id="selCount" class="text-purple-600 font-black">0</span> COD Orders</div>
+        <div class="font-black text-lg text-gray-800">₹<span id="selTotal">0.00</span></div>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="clearBulkSelection()" class="bg-gray-200 text-gray-700 px-3 py-2.5 rounded-xl font-bold text-xs">Clear</button>
+        <button onclick="openBulkPaymentModal()" class="bg-purple-600 text-white px-5 py-2.5 rounded-xl font-black text-sm shadow-lg hover:bg-purple-700">Receive Payment</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WORKFLOW ACTION MODAL -->
+  <div id="actionModal" class="fixed inset-0 bg-gray-900/70 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      <button onclick="closeModal('actionModal')" class="absolute top-4 right-4 text-gray-400 bg-gray-100 rounded-full w-8 h-8"><i class="fa-solid fa-times"></i></button>
+      <h3 id="modalTitle" class="font-black text-lg mb-4 text-gray-800">Action</h3>
+      <input type="hidden" id="modalOrderId">
+      <input type="hidden" id="modalActionType">
+      <input type="hidden" id="valExpectedAmt">
+      <div id="modalContent" class="space-y-3"></div>
+      <button id="modalSubmitBtn" onclick="saveWorkflowAction()" class="w-full text-white py-3 rounded-xl font-black mt-5 shadow-lg"></button>
+    </div>
+  </div>
+
+  <!-- ORDER AUDIT TIMELINE MODAL -->
+  <div id="timelineModal" class="fixed inset-0 bg-gray-900/70 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-lg rounded-2xl p-6 shadow-2xl relative max-h-[85vh] overflow-y-auto">
+      <button onclick="closeModal('timelineModal')" class="absolute top-4 right-4 text-gray-400 bg-gray-100 rounded-full w-8 h-8"><i class="fa-solid fa-times"></i></button>
+      <h3 class="font-black text-lg mb-1 text-gray-800"><i class="fa-solid fa-clock-rotate-left theme-text mr-1"></i> Full Order Audit Trail</h3>
+      <p id="tlOrderId" class="text-xs font-bold text-gray-500 mb-4"></p>
+      <div id="timelineBody" class="space-y-3 border-l-2 border-[#078c80] pl-4 ml-2"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN MASTER MODAL (Settings / Users / Year-End Close) -->
+  <div id="adminModal" class="fixed inset-0 bg-gray-900/70 z-50 hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white w-full max-w-2xl rounded-2xl p-5 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      <button onclick="closeModal('adminModal')" class="absolute top-4 right-4 text-gray-400 bg-gray-100 rounded-full w-8 h-8"><i class="fa-solid fa-times"></i></button>
+      <h3 class="font-black text-lg mb-4"><i class="fa-solid fa-sliders theme-text mr-1"></i> Master Control Panel</h3>
+
+      <div class="flex gap-2 border-b pb-3 mb-4 text-xs font-black">
+        <button onclick="switchAdminTab('settings')" id="tabBtn-settings" class="px-3 py-2 rounded-lg theme-bg text-white">Master Settings</button>
+        <button onclick="switchAdminTab('users')" id="tabBtn-users" class="px-3 py-2 rounded-lg bg-gray-100 text-gray-700">Staff Users</button>
+        <button onclick="switchAdminTab('yearend')" id="tabBtn-yearend" class="px-3 py-2 rounded-lg bg-gray-100 text-gray-700">Year-End Close</button>
+      </div>
+
+      <!-- TAB 1: MASTER SETTINGS -->
+      <div id="adminTab-settings" class="space-y-3">
+        <div id="settingsFormFields" class="space-y-2.5 max-h-[50vh] overflow-y-auto pr-1"></div>
+        <button onclick="saveSettings()" class="w-full theme-bg text-white font-black py-3 rounded-xl shadow">Save All Master Settings</button>
+      </div>
+
+      <!-- TAB 2: USERS -->
+      <div id="adminTab-users" class="hidden space-y-4">
+        <form onsubmit="createUser(event)" class="bg-gray-50 p-3 rounded-xl border grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <input type="text" id="nuName" placeholder="Full Name" class="border p-2 rounded-lg text-xs font-bold" required>
+          <input type="text" id="nuUser" placeholder="Username" class="border p-2 rounded-lg text-xs font-bold" required>
+          <input type="password" id="nuPass" placeholder="Password" class="border p-2 rounded-lg text-xs font-bold" required>
+          <select id="nuRole" class="border p-2 rounded-lg text-xs font-bold" required>
+            <option value="reception">Reception</option>
+            <option value="pharmacy">Pharmacy</option>
+            <option value="coordinator">Coordinator</option>
+            <option value="accounts">Accounts</option>
+            <option value="admin">Admin</option>
+          </select>
+          <button type="submit" class="sm:col-span-2 theme-bg text-white py-2 rounded-lg text-xs font-black">+ Add Staff User</button>
+        </form>
+        <div id="usersList" class="space-y-2"></div>
+      </div>
+
+      <!-- TAB 3: YEAR-END CLOSE -->
+      <div id="adminTab-yearend" class="hidden space-y-3">
+        <div class="bg-yellow-50 border border-yellow-200 p-4 rounded-xl text-xs font-bold text-yellow-900">
+          <i class="fa-solid fa-triangle-exclamation text-yellow-600 mr-1"></i>
+          Year-End Close moves all <b>Completed / Paid / Cancelled / Returned</b> orders into a separate Archive sheet (e.g. <code>Archive_2026-27</code>) while keeping all open/unpaid orders active. Staff can still view archived years anytime from the top dropdown.
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <div>
+            <label class="text-[11px] font-bold text-gray-500">Closing FY</label>
+            <input type="text" id="yeCloseFy" value="2026-27" class="w-full border-2 p-2 rounded-xl font-bold text-sm">
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-gray-500">Next FY</label>
+            <input type="text" id="yeNextFy" value="2027-28" class="w-full border-2 p-2 rounded-xl font-bold text-sm">
+          </div>
+          <div>
+            <label class="text-[11px] font-bold text-gray-500">New Prefix (Optional)</label>
+            <input type="text" id="yePrefix" placeholder="e.g. ORD27-" class="w-full border-2 p-2 rounded-xl font-bold text-sm">
+          </div>
+        </div>
+        <button onclick="runYearEndClose()" class="w-full bg-red-600 text-white font-black py-3 rounded-xl shadow hover:bg-red-700">
+          <i class="fa-solid fa-box-archive mr-1"></i> Execute Year-End Close & Archive
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    let session = null;
+    let publicSettings = {};
+    let currentOrders = [];
+    let currentPage = 1;
+    let totalPages = 1;
+    let isArchiveView = false;
+    let selectedBulkMap = {}; // { orderId: paiseAmount }
+    let autoSyncTimer = null;
+
+    window.onload = () => {
+      try {
+        const saved = localStorage.getItem('nfPharmacySessionV2');
+        if (saved) session = JSON.parse(saved);
+      } catch (e) {}
+      if (session && session.token) initDashboard();
+      else document.getElementById('authScreen').classList.remove('hidden');
+    };
+
+    function showLoader(msg = 'Processing...') {
+      document.getElementById('loaderText').innerText = msg;
+      document.getElementById('loader').classList.remove('hidden');
+    }
+    function hideLoader() { document.getElementById('loader').classList.add('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    async function runSetup() {
+      showLoader('Initializing v2.0 Sheets...');
+      try {
+        const res = await apiCall('setupSystem');
+        Swal.fire(res.success ? 'Success' : 'Error', res.message, res.success ? 'success' : 'error');
+      } finally { hideLoader(); }
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      showLoader('Authenticating...');
+      try {
+        const res = await apiCall('login', {
+          username: document.getElementById('username').value.trim(),
+          password: document.getElementById('password').value.trim()
+        });
+        if (res.success) {
+          session = { token: res.token, role: res.role, name: res.name, username: res.username };
+          localStorage.setItem('nfPharmacySessionV2', JSON.stringify(session));
+          initDashboard();
+        } else {
+          Swal.fire('Login Failed', res.message, 'error');
+        }
+      } catch (err) {
+        Swal.fire('Error', 'Cannot connect to API. Check config.js URL.', 'error');
+      } finally { hideLoader(); }
+    }
+
+    function logout() {
+      if (session && session.token) apiCall('logout', {}, session.token).catch(() => {});
+      localStorage.removeItem('nfPharmacySessionV2');
+      clearInterval(autoSyncTimer);
+      session = null;
+      document.getElementById('appScreen').classList.add('hidden');
+      document.getElementById('authScreen').classList.remove('hidden');
+      document.getElementById('password').value = '';
+    }
+
+    async function initDashboard() {
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('appScreen').classList.remove('hidden');
+      document.getElementById('roleTitle').innerText = `${session.name} (${session.role.toUpperCase()})`;
+
+      showLoader('Loading Dashboard...');
+      try {
+        const res = await apiCall('getInitData', {}, session.token);
+        if (res.authError) { hideLoader(); return logout(); }
+        publicSettings = res.publicSettings || {};
+
+        // FY Dropdown
+        const fySel = document.getElementById('fySelector');
+        fySel.innerHTML = (res.archives || []).map(a =>
+          `<option value="${esc(a.sheetName)}" class="text-gray-800">${esc(a.fy)}${a.isCurrent ? ' (Active)' : ' (Archive)'}</option>`
+        ).join('');
+
+        // Role UI Controls
+        if (['reception', 'admin'].includes(session.role)) {
+          document.getElementById('toggleNewOrderBtn').classList.remove('hidden');
+          const staffSel = document.getElementById('receptionStaff');
+          staffSel.innerHTML = '<option value="" disabled selected>Select Staff Name</option>' +
+            (res.receptionStaff || []).map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+          staffSel.value = session.name;
+        }
+        if (session.role === 'admin') {
+          document.getElementById('adminPanelBtn').classList.remove('hidden');
+        }
+        if (session.role === 'accounts') {
+          document.getElementById('statusFilter').value = 'Payment Pending';
+        }
+
+        // Default to current month for speed & clarity
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('fromDate').value = today;
+        document.getElementById('toDate').value = today;
+
+        await fetchOrders(false);
+        clearInterval(autoSyncTimer);
+        autoSyncTimer = setInterval(() => fetchOrders(false), 60000); // 60s lightweight sync
+      } finally { hideLoader(); }
+    }
+
+    function toggleReceptionForm() {
+      document.getElementById('receptionView').classList.toggle('hidden');
+    }
+
+    function changeFinancialYear() {
+      currentPage = 1;
+      clearBulkSelection();
+      fetchOrders(true);
+    }
+
+    function handleMonthFilter() {
+      const mVal = document.getElementById('monthFilter').value;
+      if (mVal) {
+        const d = new Date(mVal + '-01');
+        const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().split('T')[0];
+        document.getElementById('fromDate').value = mVal + '-01';
+        document.getElementById('toDate').value = last;
+      }
+      currentPage = 1;
+      fetchOrders(true);
+    }
+
+    function clearAllFilters() {
+      document.getElementById('globalSearch').value = '';
+      document.getElementById('fromDate').value = '';
+      document.getElementById('toDate').value = '';
+      document.getElementById('monthFilter').value = '';
+      document.getElementById('statusFilter').value = 'All';
+      document.getElementById('payModeFilter').value = 'All';
+      document.getElementById('payStatusFilter').value = 'All';
+      currentPage = 1;
+      fetchOrders(true);
+    }
+
+    function getFilterPayload() {
+      return {
+        sheetName: document.getElementById('fySelector').value || 'Pharmacy_Order_DB',
+        fromDate: document.getElementById('fromDate').value,
+        toDate: document.getElementById('toDate').value,
+        status: document.getElementById('statusFilter').value,
+        paymentType: document.getElementById('payModeFilter').value,
+        paymentStatus: document.getElementById('payStatusFilter').value,
+        search: document.getElementById('globalSearch').value.trim(),
+        page: currentPage,
+        pageSize: 50
+      };
+    }
+
+    async function fetchOrders(showLd = true) {
+      if (showLd) showLoader('Fetching Orders...');
+      try {
+        const res = await apiCall('getOrders', getFilterPayload(), session.token);
+        if (res.authError) return logout();
+        if (!res.success) return Swal.fire('Error', res.message, 'error');
+
+        currentOrders = res.orders || [];
+        totalPages = res.totalPages || 1;
+        isArchiveView = !!res.isArchive;
+
+        document.getElementById('archiveIndicator').innerText = isArchiveView ? 'Viewing Archived Year (Read-Only)' : 'Active Financial Year • Live';
+
+        // Stats
+        const st = res.stats || {};
+        document.getElementById('statTotal').innerText = st.total || 0;
+        document.getElementById('statProcessing').innerText = st.processing || 0;
+        document.getElementById('statShipped').innerText = st.shipped || 0;
+        document.getElementById('statVerify').innerText = st.verifyPending || 0;
+        document.getElementById('statRevPending').innerText = Math.round(st.revPending || 0);
+        document.getElementById('statRevReceived').innerText = Math.round(st.revReceived || 0);
+
+        renderOrderCards();
+
+        // Pagination
+        const pBar = document.getElementById('paginationBar');
+        if (res.totalCount > 0) {
+          pBar.classList.remove('hidden');
+          document.getElementById('pageInfo').innerText = `Page ${res.page} of ${res.totalPages} (${res.totalCount} Orders)`;
+          document.getElementById('prevBtn').disabled = res.page <= 1;
+          document.getElementById('nextBtn').disabled = res.page >= res.totalPages;
+        } else {
+          pBar.classList.add('hidden');
+        }
+      } finally { if (showLd) hideLoader(); }
+    }
+
+    function changePage(delta) {
+      currentPage = Math.max(1, Math.min(totalPages, currentPage + delta));
+      fetchOrders(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderOrderCards() {
+      const container = document.getElementById('ordersContainer');
+      if (currentOrders.length === 0) {
+        container.innerHTML = '<div class="col-span-full text-center p-10 bg-white rounded-2xl text-gray-400 font-bold border-2 border-dashed">No orders matching selected filters.</div>';
+        return;
+      }
+
+      container.innerHTML = currentOrders.map(o => {
+        const oid = o['Order ID'];
+        const status = o['Status'];
+        const pType = (o['Payment Type'] || 'COD').toUpperCase();
+        const pStat = o['Payment Status'] || 'Pending';
+        const med = parseFloat(o['Med Bill Amount']) || 0;
+        const cour = parseFloat(o['Courier Amount']) || 0;
+        const total = med + cour;
+        const sColor = getStatusColor(status);
+
+        // Accounts Bulk Checkbox (COD + Shipped + Pending + Active Year)
+        let checkboxHtml = '';
+        if (!isArchiveView && ['accounts', 'admin'].includes(session.role) && pStat === 'Pending' && ['Courier Sent', 'Patient Notified'].includes(status)) {
+          const checked = selectedBulkMap[oid] !== undefined ? 'checked' : '';
+          checkboxHtml = `<input type="checkbox" ${checked} onchange="toggleBulkOrder('${esc(oid)}', ${Math.round(total * 100)}, this.checked)" class="w-5 h-5 rounded text-purple-600 mr-2 mt-1 shrink-0">`;
+        }
+
+        // Action Buttons (Active Year Only)
+        let actions = '';
+        if (!isArchiveView) {
+          if (['pharmacy', 'admin', 'reception'].includes(session.role) && !['Courier Sent', 'Patient Notified', 'Cancelled', 'Courier Returned', 'Doctor Rejected'].includes(status)) {
+            if (pStat !== 'Received') {
+              actions += `<button onclick="openActionModal('SendPaymentLink','${esc(oid)}')" class="flex-1 bg-purple-600 text-white py-2 rounded-lg text-xs font-bold shadow"><i class="fa-solid fa-qrcode"></i> Send UPI Link</button>`;
+            }
+          }
+          if (['pharmacy', 'admin'].includes(session.role)) {
+            if (['Order Received', 'Doctor Approved', 'Delayed'].includes(status)) {
+              actions += `<button onclick="openActionModal('Dispatch','${esc(oid)}')" class="flex-1 bg-green-600 text-white py-2 rounded-lg text-xs font-bold shadow"><i class="fa-solid fa-truck-fast"></i> Dispatch</button>`;
+            }
+            if (status === 'Order Received') {
+              actions += `<button onclick="openActionModal('RequestApproval','${esc(oid)}')" class="flex-1 bg-orange-500 text-white py-2 rounded-lg text-xs font-bold shadow"><i class="fa-solid fa-user-doctor"></i> Apprv</button>`;
+            }
+            if (!['Courier Sent', 'Patient Notified', 'Cancelled', 'Courier Returned', 'Doctor Rejected', 'Delayed'].includes(status)) {
+              actions += `<button onclick="openActionModal('Delay','${esc(oid)}')" class="bg-red-100 text-red-600 px-3 py-2 rounded-lg text-xs font-bold"><i class="fa-solid fa-clock"></i></button>`;
+            }
+            if (['Courier Sent', 'Patient Notified'].includes(status) && pStat !== 'Received') {
+              actions += `<button onclick="openActionModal('CourierReturn','${esc(oid)}')" class="w-full bg-red-500 text-white py-2 rounded-lg text-xs font-bold shadow"><i class="fa-solid fa-rotate-left"></i> Mark Return</button>`;
+            }
+          }
+          if (['coordinator', 'admin'].includes(session.role) && status === 'Pending Doctor Approval') {
+            actions += `<button onclick="openActionModal('ApproveDoc','${esc(oid)}')" class="flex-1 theme-bg text-white py-2 rounded-lg text-xs font-bold shadow"><i class="fa-solid fa-check"></i> Approve</button>
+                        <button onclick="openActionModal('RejectDoc','${esc(oid)}')" class="flex-1 bg-red-500 text-white py-2 rounded-lg text-xs font-bold shadow"><i class="fa-solid fa-xmark"></i> Reject</button>`;
+          }
+          if (['accounts', 'pharmacy', 'admin'].includes(session.role) && pStat === 'Verification Pending') {
+            actions += `<button onclick="verifyUpiModal('${esc(oid)}')" class="w-full bg-emerald-600 text-white py-2 rounded-lg text-xs font-black shadow animate-pulse"><i class="fa-solid fa-check-double"></i> Verify UPI & Mark Paid</button>`;
+          }
+          if (session.role === 'admin' && !['Cancelled', 'Courier Sent', 'Patient Notified', 'Courier Returned', 'Doctor Rejected'].includes(status)) {
+            actions += `<button onclick="openActionModal('Cancel','${esc(oid)}')" class="w-full bg-gray-200 text-gray-700 py-1.5 rounded-lg text-[11px] font-bold"><i class="fa-solid fa-ban text-red-500"></i> Cancel Order</button>`;
+          }
+        }
+
+        const pBadge = pType === 'PREPAID'
+          ? '<span class="bg-blue-100 text-blue-700 text-[9px] px-1.5 py-0.5 rounded font-black ml-1">PREPAID</span>'
+          : '<span class="bg-amber-100 text-amber-800 text-[9px] px-1.5 py-0.5 rounded font-black ml-1">COD</span>';
+
+        const srcBadge = o['Order Source'] === 'Patient Self'
+          ? '<span class="bg-teal-100 text-teal-800 text-[9px] px-1.5 py-0.5 rounded font-black ml-1">SELF</span>' : '';
+
+        return `
+        <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 relative overflow-hidden flex items-start">
+          <div class="absolute top-0 left-0 w-1.5 h-full ${sColor.bLine}"></div>
+          ${checkboxHtml}
+          <div class="flex-1 min-w-0 pl-2">
+            <div class="flex justify-between items-start gap-2">
+              <div class="min-w-0">
+                <div class="flex flex-wrap items-center">
+                  <span class="text-[10px] font-black text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">${esc(oid)}</span>
+                  ${pBadge}${srcBadge}
+                </div>
+                <h3 class="font-black text-base text-gray-800 truncate mt-1">${esc(o['Patient Name'])}</h3>
+                <div class="text-[11px] font-bold text-gray-400">NF: ${esc(o['NF Number'] || '-')} • ${esc(o['Filter Date'])}</div>
+              </div>
+              <div class="flex flex-col items-end shrink-0">
+                <span class="text-[10px] font-black px-2 py-0.5 rounded border uppercase ${sColor.bg} ${sColor.text}">${esc(status)}</span>
+                ${o['Days of Meds'] ? `<span class="mt-1 text-[10px] bg-[#f0f9f8] theme-text font-bold px-2 py-0.5 rounded border theme-border">${esc(o['Days of Meds'])} Days</span>` : ''}
+              </div>
+            </div>
+
+            <!-- PATIENT BOX -->
+            <div class="mt-2.5 bg-[#f0f9f8] border theme-border p-2.5 rounded-xl relative text-xs font-bold">
+              <div class="text-gray-700 pr-16"><i class="fa-solid fa-location-dot text-red-400 mr-1"></i>${esc(o['Address'])}</div>
+              <div class="text-gray-600 mt-1"><i class="fa-solid fa-phone theme-text mr-1"></i>${esc(o['Mobile'])}</div>
+              ${['pharmacy', 'admin'].includes(session.role) ? `<button onclick="printA5Label('${esc(oid)}')" class="absolute top-2 right-2 bg-white text-gray-800 border px-2 py-1 rounded-lg shadow-sm text-[11px] font-black hover:bg-gray-50"><i class="fa-solid fa-print"></i> A5</button>` : ''}
+            </div>
+
+            <!-- BILLING BOX -->
+            ${total > 0 ? `
+            <div class="mt-2 bg-green-50 border border-green-200 p-2.5 rounded-xl text-xs font-bold text-green-900">
+              <div class="flex justify-between">
+                <span>Med: ₹${med} | Cour: ₹${cour}</span>
+                <span class="font-black">Total: ₹${total}</span>
+              </div>
+              <div class="flex justify-between items-center mt-1 pt-1 border-t border-green-200 text-[11px]">
+                <span>Payment: <b>${esc(pStat)}</b></span>
+                ${o['Transaction ID'] ? `<span class="text-purple-700">UTR: ${esc(o['Transaction ID'])}</span>` : (o['Cheque No'] ? `<span>Ref: ${esc(o['Cheque No'])}</span>` : '')}
+              </div>
+              ${o['Payment Proof URL'] ? `<a href="${esc(o['Payment Proof URL'])}" target="_blank" class="inline-block mt-1 text-[11px] text-purple-700 underline"><i class="fa-solid fa-image"></i> View Payment Screenshot</a>` : ''}
+            </div>` : ''}
+
+            <!-- DETAILS & REMARKS -->
+            <div class="mt-2 space-y-1 text-[11px] font-bold">
+              ${o['Doc Choice Bill No'] ? `<div class="text-gray-700 bg-gray-100 px-2 py-1 rounded">Bill No: ${esc(o['Doc Choice Bill No'])}</div>` : ''}
+              ${o['Courier Name'] ? `<div class="text-blue-700">🚚 ${esc(o['Courier Name'])} (${esc(o['Tracking No'])})</div>` : ''}
+              ${o['Return Bill No'] ? `<div class="text-red-700 bg-red-50 px-2 py-1 rounded">Return: ${esc(o['Return Bill No'])} | ₹${esc(o['Return Value'])}</div>` : ''}
+              ${o['Reception Remarks'] ? `<div class="text-gray-600 bg-gray-50 px-2 py-1 rounded">Note: ${esc(o['Reception Remarks'])}</div>` : ''}
+              ${o['Action Remarks'] ? `<div class="text-red-600 bg-red-50 px-2 py-1 rounded">Action: ${esc(o['Action Remarks'])}</div>` : ''}
+            </div>
+
+            <!-- LINKS -->
+            <div class="flex gap-1.5 mt-2">
+              ${o['Prescription URL'] ? `<a href="${esc(o['Prescription URL'])}" target="_blank" class="flex-1 bg-gray-50 text-center py-1.5 rounded-lg text-[11px] font-bold text-gray-700 border"><i class="fa-solid fa-file-prescription text-blue-500"></i> Patient Rx</a>` : ''}
+              ${o['Doc Approval URL'] ? `<a href="${esc(o['Doc Approval URL'])}" target="_blank" class="flex-1 bg-gray-50 text-center py-1.5 rounded-lg text-[11px] font-bold text-gray-700 border"><i class="fa-solid fa-stethoscope text-green-500"></i> Doc Rx</a>` : ''}
+              <button onclick="openTimeline('${esc(oid)}')" class="flex-1 bg-gray-50 text-center py-1.5 rounded-lg text-[11px] font-bold text-gray-700 border hover:bg-gray-100"><i class="fa-solid fa-clock-rotate-left theme-text"></i> History</button>
+            </div>
+
+            <!-- ACTION BUTTONS -->
+            ${actions ? `<div class="flex flex-wrap gap-1.5 mt-2.5 pt-2.5 border-t">${actions}</div>` : ''}
+
+            <!-- STAFF AUDIT FOOTER -->
+            <div class="text-[9px] font-bold text-gray-400 mt-2 pt-1.5 border-t grid grid-cols-2 gap-1">
+              ${o['Created By'] ? `<div>CRT: ${esc(o['Created By'])}</div>` : ''}
+              ${o['Approved By'] ? `<div>APR: ${esc(o['Approved By'])}</div>` : ''}
+              ${o['Dispatched By'] ? `<div>DSP: ${esc(o['Dispatched By'])}</div>` : ''}
+              ${o['Payment Verified By'] ? `<div>PAY: ${esc(o['Payment Verified By'])}</div>` : ''}
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    }
+
+    // --- BULK PAYMENT (PAISE-SAFE) ---
+    function toggleBulkOrder(oid, paise, isChecked) {
+      if (isChecked) selectedBulkMap[oid] = paise;
+      else delete selectedBulkMap[oid];
+      updateBulkBar();
+    }
+    function clearBulkSelection() {
+      selectedBulkMap = {};
+      updateBulkBar();
+      renderOrderCards();
+    }
+    function updateBulkBar() {
+      const ids = Object.keys(selectedBulkMap);
+      const bar = document.getElementById('accountsBulkBar');
+      if (ids.length > 0) {
+        const totalPaise = ids.reduce((sum, id) => sum + selectedBulkMap[id], 0);
+        document.getElementById('selCount').innerText = ids.length;
+        document.getElementById('selTotal').innerText = (totalPaise / 100).toFixed(2);
+        bar.classList.remove('hidden');
+      } else bar.classList.add('hidden');
+    }
+
+    function openBulkPaymentModal() {
+      const ids = Object.keys(selectedBulkMap);
+      const expected = (ids.reduce((s, id) => s + selectedBulkMap[id], 0) / 100).toFixed(2);
+      document.getElementById('modalActionType').value = 'BulkPayment';
+      document.getElementById('modalTitle').innerHTML = '<i class="fa-solid fa-money-check-dollar text-purple-600"></i> Bulk COD Payment';
+      document.getElementById('modalContent').innerHTML = `
+        <div class="bg-purple-50 border border-purple-200 p-3 rounded-xl">
+          <div class="text-xs font-bold text-purple-600">Selected ${ids.length} Orders • Expected Total</div>
+          <div class="text-2xl font-black text-gray-800">₹${expected}</div>
+        </div>
+        <input type="text" id="aCheque" placeholder="Cheque / NEFT / Ref Number *" class="w-full border-2 p-3 rounded-xl font-bold outline-none" required>
+        <input type="number" step="0.01" id="aReceivedAmt" value="${expected}" class="w-full border-2 p-3 rounded-xl font-bold outline-none text-purple-700" required>`;
+      const b = document.getElementById('modalSubmitBtn');
+      b.innerText = 'Confirm & Mark Paid';
+      b.className = 'w-full bg-purple-600 text-white py-3 rounded-xl font-black mt-5 shadow-lg';
+      document.getElementById('actionModal').classList.remove('hidden');
+    }
+
+    function verifyUpiModal(oid) {
+      const o = currentOrders.find(x => x['Order ID'] === oid);
+      document.getElementById('modalOrderId').value = oid;
+      document.getElementById('modalActionType').value = 'VerifyUPI';
+      document.getElementById('modalTitle').innerHTML = 'Verify Prepaid UPI Payment';
+      document.getElementById('modalContent').innerHTML = `
+        <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl text-xs font-bold text-emerald-900">
+          Order: <b>${esc(oid)}</b> • Patient: <b>${esc(o['Patient Name'])}</b><br>
+          Total Amount: <b>₹${((parseFloat(o['Med Bill Amount'])||0)+(parseFloat(o['Courier Amount'])||0)).toFixed(2)}</b>
+        </div>
+        <label class="text-xs font-bold text-gray-500 block">UTR / Transaction ID</label>
+        <input type="text" id="aVerifyTxn" value="${esc(o['Transaction ID'] || '')}" class="w-full border-2 p-3 rounded-xl font-bold uppercase outline-none" required>`;
+      const b = document.getElementById('modalSubmitBtn');
+      b.innerText = 'Confirm Money Received in Bank';
+      b.className = 'w-full bg-emerald-600 text-white py-3 rounded-xl font-black mt-5 shadow-lg';
+      document.getElementById('actionModal').classList.remove('hidden');
+    }
+
+    function openActionModal(type, oid) {
+      const o = currentOrders.find(x => x['Order ID'] === oid) || {};
+      document.getElementById('modalOrderId').value = oid;
+      document.getElementById('modalActionType').value = type;
+      const c = document.getElementById('modalContent');
+      const b = document.getElementById('modalSubmitBtn');
+
+      if (type === 'SendPaymentLink') {
+        document.getElementById('modalTitle').innerText = 'Send Fixed-Amount UPI Link';
+        c.innerHTML = `
+          <div class="grid grid-cols-2 gap-2">
+            <input type="number" step="0.01" id="aMedBill" value="${o['Med Bill Amount']||''}" placeholder="Medicine Bill (₹)" class="border-2 p-2.5 rounded-xl font-bold" required>
+            <input type="number" step="0.01" id="aCourBill" value="${o['Courier Amount']||''}" placeholder="Courier Bill (₹)" class="border-2 p-2.5 rounded-xl font-bold" required>
+          </div>
+          <input type="text" id="aDocBillNo" value="${esc(o['Doc Choice Bill No']||'')}" placeholder="Doc Choice Bill No (Optional)" class="w-full border-2 p-2.5 rounded-xl font-bold">
+          <p class="text-[11px] font-bold text-purple-700 bg-purple-50 p-2 rounded-lg">WhatsApp Bot will automatically send the fixed-amount UPI QR link to the patient.</p>`;
+        b.innerText = 'Save Bill & Queue WhatsApp UPI Link';
+        b.className = 'w-full bg-purple-600 text-white py-3 rounded-xl font-black mt-5 shadow-lg';
+      } else if (type === 'Dispatch') {
+        const pType = (o['Payment Type'] || 'COD').toUpperCase();
+        const opts = '<option value="" disabled selected>Select Courier Partner</option>' + Object.keys(COURIER_MASTER).map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+        document.getElementById('modalTitle').innerText = 'Dispatch Order ' + oid;
+        c.innerHTML = `
+          <div class="grid grid-cols-2 gap-2">
+            <input type="number" step="0.01" id="aMedBill" value="${o['Med Bill Amount']||''}" placeholder="Medicine Bill (₹)" class="border-2 p-2.5 rounded-xl font-bold" required>
+            <input type="number" step="0.01" id="aCourBill" value="${o['Courier Amount']||''}" placeholder="Courier Bill (₹)" class="border-2 p-2.5 rounded-xl font-bold" required>
+          </div>
+          <input type="text" id="aDocBillNo" value="${esc(o['Doc Choice Bill No']||'')}" placeholder="Doc Choice Bill No (Optional)" class="w-full border-2 p-2.5 rounded-xl font-bold">
+          <select id="aCour" class="w-full border-2 p-2.5 rounded-xl font-bold" required>${opts}</select>
+          <input type="text" id="aTrk" placeholder="Tracking No (AWB)" class="w-full border-2 p-2.5 rounded-xl font-bold uppercase" required>
+          <div class="bg-blue-50 p-3 rounded-xl border border-blue-200 space-y-2">
+            <select id="aPayType" onchange="document.getElementById('aTxnId').classList.toggle('hidden', this.value!=='PREPAID')" class="w-full border-2 p-2 rounded-xl font-bold">
+              <option value="COD" ${pType==='COD'?'selected':''}>COD (Collect Cash)</option>
+              <option value="PREPAID" ${pType==='PREPAID'?'selected':''}>PREPAID (Already Paid)</option>
+            </select>
+            <input type="text" id="aTxnId" value="${esc(o['Transaction ID']||'')}" placeholder="Transaction / UTR ID" class="w-full border-2 p-2 rounded-xl font-bold uppercase ${pType==='PREPAID'?'':'hidden'}">
+          </div>`;
+        b.innerText = 'Dispatch & Auto-Notify Patient';
+        b.className = 'w-full bg-green-600 text-white py-3 rounded-xl font-black mt-5 shadow-lg';
+      } else if (type === 'CourierReturn') {
+        const med = parseFloat(o['Med Bill Amount']) || 0;
+        document.getElementById('modalTitle').innerText = 'Mark Courier Return';
+        document.getElementById('valExpectedAmt').value = med;
+        c.innerHTML = `
+          <div class="bg-red-50 p-2.5 rounded-xl text-xs font-bold text-red-700">Billed Medicine Value: ₹${med}</div>
+          <input type="text" id="aRetBill" placeholder="Return Bill No" class="w-full border-2 p-2.5 rounded-xl font-bold uppercase" required>
+          <input type="number" step="0.01" id="aRetVal" placeholder="Must match ₹${med}" class="w-full border-2 p-2.5 rounded-xl font-bold text-red-600" required>
+          <textarea id="aRetRemarks" placeholder="Return Reason *" rows="2" class="w-full border-2 p-2.5 rounded-xl font-bold" required></textarea>`;
+        b.innerText = 'Save Return';
+        b.className = 'w-full bg-red-600 text-white py-3 rounded-xl font-black mt-5 shadow-lg';
+      } else if (type === 'ApproveDoc') {
+        document.getElementById('modalTitle').innerText = 'Doctor Approval';
+        c.innerHTML = `<textarea id="aRmk" placeholder="Approval Remarks..." class="w-full border-2 p-2.5 rounded-xl font-bold"></textarea>
+          <input type="file" id="aDoc" accept="image/*,.pdf" class="w-full text-xs border-2 p-2 rounded-xl bg-gray-50">`;
+        b.innerText = 'Approve Order';
+        b.className = 'w-full theme-bg text-white py-3 rounded-xl font-black mt-5 shadow-lg';
+      } else if (type === 'RequestApproval') {
+        document.getElementById('modalTitle').innerText = 'Request Doctor Approval';
+        c.innerHTML = `<p class="text-sm font-bold text-gray-600 text-center">Send order <b>${esc(oid)}</b> to Coordinator for Doctor approval?</p>`;
+        b.innerText = 'Yes, Send Request';
+        b.className = 'w-full bg-orange-500 text-white py-3 rounded-xl font-black mt-5 shadow-lg';
+      } else {
+        document.getElementById('modalTitle').innerText = type === 'RejectDoc' ? 'Reject Order' : (type === 'Delay' ? 'Mark Delayed' : 'Cancel Order');
+        c.innerHTML = `<textarea id="aRsn" placeholder="Enter reason *" rows="3" class="w-full border-2 p-2.5 rounded-xl font-bold text-red-600" required></textarea>`;
+        b.innerText = 'Confirm Update';
+        b.className = 'w-full bg-red-600 text-white py-3 rounded-xl font-black mt-5 shadow-lg';
+      }
+      document.getElementById('actionModal').classList.remove('hidden');
+    }
+
+    async function saveWorkflowAction() {
+      const type = document.getElementById('modalActionType').value;
+      const oid = document.getElementById('modalOrderId').value;
+
+      if (type === 'BulkPayment') {
+        const chequeNo = document.getElementById('aCheque').value.trim();
+        const amountReceived = document.getElementById('aReceivedAmt').value;
+        if (!chequeNo || !amountReceived) return Swal.fire('Missing', 'Enter Cheque/Ref & Amount', 'warning');
+        closeModal('actionModal');
+        showLoader('Processing Bulk Payment...');
+        try {
+          const res = await apiCall('processBulkPayment', { orderIds: Object.keys(selectedBulkMap), chequeNo, amountReceived }, session.token);
+          if (res.success) { Swal.fire('Success', res.message, 'success'); clearBulkSelection(); fetchOrders(false); }
+          else Swal.fire('Error', res.message, 'error');
+        } finally { hideLoader(); }
+        return;
+      }
+
+      if (type === 'VerifyUPI') {
+        const txn = document.getElementById('aVerifyTxn').value.trim();
+        if (!txn) return Swal.fire('Required', 'Enter UTR / Transaction ID', 'warning');
+        closeModal('actionModal');
+        showLoader('Verifying Payment...');
+        try {
+          const res = await apiCall('verifyPrepaidPayment', { orderId: oid, transactionId: txn }, session.token);
+          if (res.success) { Swal.fire('Verified!', res.message, 'success'); fetchOrders(false); }
+          else Swal.fire('Error', res.message, 'error');
+        } finally { hideLoader(); }
+        return;
+      }
+
+      const payload = { orderId: oid, actionType: type };
+      if (type === 'SendPaymentLink') {
+        payload.medBill = document.getElementById('aMedBill').value;
+        payload.courierBill = document.getElementById('aCourBill').value;
+        payload.docBillNo = document.getElementById('aDocBillNo').value;
+        if (!payload.medBill || !payload.courierBill) return Swal.fire('Required', 'Enter Medicine & Courier Bill', 'warning');
+      } else if (type === 'Dispatch') {
+        payload.medBill = document.getElementById('aMedBill').value;
+        payload.courierBill = document.getElementById('aCourBill').value;
+        payload.docBillNo = document.getElementById('aDocBillNo').value;
+        payload.courierName = document.getElementById('aCour').value;
+        payload.trackingNo = document.getElementById('aTrk').value.trim().toUpperCase();
+        payload.paymentType = document.getElementById('aPayType').value;
+        payload.transactionId = document.getElementById('aTxnId').value.trim();
+        if (!payload.medBill || !payload.courierBill || !payload.courierName || !payload.trackingNo) return Swal.fire('Required', 'Fill all required fields', 'warning');
+        if (payload.paymentType === 'PREPAID' && !payload.transactionId) return Swal.fire('Required', 'Transaction ID required for Prepaid', 'warning');
+      } else if (type === 'CourierReturn') {
+        payload.returnBillNo = document.getElementById('aRetBill').value.trim();
+        payload.returnValue = document.getElementById('aRetVal').value;
+        payload.returnRemarks = document.getElementById('aRetRemarks').value.trim();
+        if (!payload.returnBillNo || !payload.returnValue || !payload.returnRemarks) return Swal.fire('Required', 'Fill all fields', 'warning');
+      } else if (type === 'ApproveDoc') {
+        payload.remarks = document.getElementById('aRmk').value.trim();
+        const f = document.getElementById('aDoc');
+        if (!f.files.length && !payload.remarks) return Swal.fire('Required', 'Enter remarks or upload Rx', 'warning');
+        if (f.files.length > 0) { showLoader('Uploading Rx...'); payload.docFileBase64 = await fileToBase64(f.files[0]); }
+      } else if (['RejectDoc', 'Delay', 'Cancel'].includes(type)) {
+        payload.reason = document.getElementById('aRsn').value.trim();
+        if (!payload.reason) return Swal.fire('Required', 'Enter reason', 'warning');
+      }
+
+      closeModal('actionModal');
+      showLoader('Updating Order...');
+      try {
+        const res = await apiCall('updateOrder', payload, session.token);
+        if (res.success) {
+          Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: res.message, showConfirmButton: false, timer: 1800 });
+          fetchOrders(false);
+        } else Swal.fire('Error', res.message, 'error');
+      } finally { hideLoader(); }
+    }
+
+    // --- CREATE ORDER (RECEPTION) ---
+    async function fetchPatientDetails() {
+      const q = document.getElementById('nfNumber').value.trim();
+      if (q.length < 3) return;
+      const [pRes, hRes] = await Promise.all([
+        apiCall('searchPatient', { query: q }, session.token),
+        apiCall('getPatientHistory', { nfNumber: q }, session.token)
+      ]);
+      if (pRes.patient) {
+        document.getElementById('patientName').value = pRes.patient.patientName;
+        document.getElementById('mobile').value = pRes.patient.mobile;
+        document.getElementById('address').value = pRes.patient.address;
+      }
+      const box = document.getElementById('patientHistoryBox');
+      if (hRes.history && hRes.history.length > 0) {
+        document.getElementById('historyList').innerHTML = hRes.history.map(h =>
+          `<li>• ${esc(h.date.split(',')[0])} - <b>${esc(h.orderId)}</b> (${esc(h.status)})</li>`
+        ).join('');
+        box.classList.remove('hidden');
+      } else box.classList.add('hidden');
+    }
+
+    async function submitOrder(e) {
+      e.preventDefault();
+      showLoader('Creating Order...');
+      try {
+        const payload = {
+          nfNumber: document.getElementById('nfNumber').value.trim(),
+          patientName: document.getElementById('patientName').value.trim(),
+          mobile: document.getElementById('mobile').value.trim(),
+          address: document.getElementById('address').value.trim(),
+          daysOfMeds: document.getElementById('daysOfMeds').value,
+          receptionRemarks: document.getElementById('receptionRemarks').value.trim(),
+          selectedStaff: document.getElementById('receptionStaff').value,
+          paymentType: document.getElementById('paymentType').value
+        };
+        const f = document.getElementById('prescriptionFile');
+        if (f.files.length > 0) {
+          payload.fileBase64 = await fileToBase64(f.files[0]);
+          payload.fileName = f.files[0].name;
+        }
+        const res = await apiCall('submitOrder', payload, session.token);
+        if (res.success) {
+          Swal.fire('Order Created!', res.message + ' (WhatsApp Bot auto-notifying patient)', 'success');
+          document.getElementById('newOrderForm').reset();
+          document.getElementById('patientHistoryBox').classList.add('hidden');
+          document.getElementById('receptionView').classList.add('hidden');
+          fetchOrders(false);
+        } else Swal.fire('Error', res.message, 'error');
+      } finally { hideLoader(); }
+    }
+
+    // --- AUDIT TIMELINE ---
+    async function openTimeline(oid) {
+      document.getElementById('tlOrderId').innerText = 'Order ID: ' + oid;
+      document.getElementById('timelineBody').innerHTML = '<div class="text-xs font-bold text-gray-400">Loading history...</div>';
+      document.getElementById('timelineModal').classList.remove('hidden');
+      const res = await apiCall('getOrderTimeline', { orderId: oid }, session.token);
+      if (!res.timeline || res.timeline.length === 0) {
+        document.getElementById('timelineBody').innerHTML = '<div class="text-xs text-gray-400 font-bold">No activity logs found.</div>';
+        return;
+      }
+      document.getElementById('timelineBody').innerHTML = res.timeline.map(t => `
+        <div class="bg-gray-50 p-2.5 rounded-xl border text-xs">
+          <div class="flex justify-between font-black text-gray-800">
+            <span>${esc(t.action)}</span>
+            <span class="text-[10px] text-gray-400">${esc(t.timestamp)}</span>
+          </div>
+          <div class="text-[11px] font-bold theme-text mt-0.5">By: ${esc(t.performedBy)} ${t.role ? '(' + esc(t.role) + ')' : ''}</div>
+          ${t.details ? `<div class="text-[11px] text-gray-600 mt-0.5">${esc(t.details)}</div>` : ''}
+        </div>`).join('');
+    }
+
+    // --- ADMIN MASTER PANEL ---
+    async function openAdminModal() {
+      document.getElementById('adminModal').classList.remove('hidden');
+      switchAdminTab('settings');
+    }
+    async function switchAdminTab(tab) {
+      ['settings', 'users', 'yearend'].forEach(t => {
+        document.getElementById('adminTab-' + t).classList.toggle('hidden', t !== tab);
+        document.getElementById('tabBtn-' + t).className = t === tab ? 'px-3 py-2 rounded-lg theme-bg text-white' : 'px-3 py-2 rounded-lg bg-gray-100 text-gray-700';
+      });
+      if (tab === 'settings') loadSettingsTab();
+      if (tab === 'users') loadUsersTab();
+    }
+    async function loadSettingsTab() {
+      const box = document.getElementById('settingsFormFields');
+      box.innerHTML = '<div class="text-xs font-bold text-gray-400">Loading settings...</div>';
+      const res = await apiCall('getSettings', {}, session.token);
+      box.innerHTML = (res.settings || []).map(s => `
+        <div class="bg-gray-50 p-2.5 rounded-xl border">
+          <label class="text-[11px] font-black text-gray-700 block">${esc(s.key)}</label>
+          <div class="text-[10px] text-gray-400 mb-1">${esc(s.description)}</div>
+          <input type="text" data-setting-key="${esc(s.key)}" value="${esc(s.value)}" class="w-full border p-2 rounded-lg text-xs font-bold bg-white">
+        </div>`).join('');
+    }
+    async function saveSettings() {
+      const updates = {};
+      document.querySelectorAll('[data-setting-key]').forEach(el => updates[el.getAttribute('data-setting-key')] = el.value.trim());
+      showLoader('Saving Settings...');
+      try {
+        const res = await apiCall('saveSettings', { settings: updates }, session.token);
+        Swal.fire(res.success ? 'Saved!' : 'Error', res.message, res.success ? 'success' : 'error');
+      } finally { hideLoader(); }
+    }
+    async function loadUsersTab() {
+      const res = await apiCall('getUsers', {}, session.token);
+      document.getElementById('usersList').innerHTML = (res.users || []).map(u => `
+        <div class="flex justify-between items-center bg-gray-50 p-2.5 rounded-xl border text-xs font-bold">
+          <div>
+            <span class="font-black text-gray-800">${esc(u.name)}</span>
+            <span class="text-gray-400 ml-1">(@${esc(u.username)} • ${esc(u.role)})</span>
+          </div>
+          <button onclick="toggleUserActive('${esc(u.username)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-black ${u.active ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
+            ${u.active ? 'Active' : 'Disabled'}
+          </button>
+        </div>`).join('');
+    }
+    async function createUser(e) {
+      e.preventDefault();
+      showLoader('Creating User...');
+      try {
+        const res = await apiCall('manageUser', {
+          mode: 'create',
+          name: document.getElementById('nuName').value.trim(),
+          username: document.getElementById('nuUser').value.trim(),
+          password: document.getElementById('nuPass').value.trim(),
+          role: document.getElementById('nuRole').value
+        }, session.token);
+        Swal.fire(res.success ? 'Created!' : 'Error', res.message, res.success ? 'success' : 'error');
+        if (res.success) { e.target.reset(); loadUsersTab(); }
+      } finally { hideLoader(); }
+    }
+    async function toggleUserActive(username) {
+      const res = await apiCall('manageUser', { mode: 'toggleActive', username }, session.token);
+      if (res.success) loadUsersTab(); else Swal.fire('Error', res.message, 'error');
+    }
+    async function runYearEndClose() {
+      const confirm = await Swal.fire({ title: 'Confirm Year-End Close?', text: 'Completed orders will be archived to a new FY sheet.', icon: 'warning', showCancelButton: true, confirmButtonColor: '#dc2626' });
+      if (!confirm.isConfirmed) return;
+      showLoader('Archiving Completed Orders...');
+      try {
+        const res = await apiCall('yearEndClose', {
+          closingFy: document.getElementById('yeCloseFy').value.trim(),
+          nextFy: document.getElementById('yeNextFy').value.trim(),
+          newPrefix: document.getElementById('yePrefix').value.trim()
+        }, session.token);
+        Swal.fire(res.success ? 'Archived!' : 'Error', res.message, res.success ? 'success' : 'error');
+        if (res.success) { closeModal('adminModal'); initDashboard(); }
+      } finally { hideLoader(); }
+    }
+
+    // --- CSV EXPORT (ALL FILTERED ROWS) ---
+    async function exportCSV() {
+      showLoader('Generating CSV...');
+      try {
+        const res = await apiCall('exportOrders', getFilterPayload(), session.token);
+        const rows = res.orders || [];
+        if (rows.length === 0) return Swal.fire('No Data', 'No matching orders to export.', 'warning');
+        let csv = 'Order ID,Date,NF Number,Patient Name,Mobile,Status,Payment Type,Payment Status,Med Bill,Courier Bill,Total,Transaction/Cheque Ref,Courier,AWB\n';
+        rows.forEach(o => {
+          const m = parseFloat(o['Med Bill Amount']) || 0, c = parseFloat(o['Courier Amount']) || 0;
+          csv += [o['Order ID'], o['Filter Date'], o['NF Number'], `"${(o['Patient Name']||'').replace(/"/g,'""')}"`, o['Mobile'], o['Status'], o['Payment Type']||'COD', o['Payment Status']||'Pending', m, c, m+c, `"${o['Transaction ID']||o['Cheque No']||''}"`, o['Courier Name'], o['Tracking No']].join(',') + '\n';
+        });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+        a.download = `Pharmacy_Report_${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+      } finally { hideLoader(); }
+    }
+
+    // --- A5 PORTRAIT SHIPPING LABEL PRINT ---
+    function printA5Label(oid) {
+      const o = currentOrders.find(x => x['Order ID'] === oid);
+      if (!o) return;
+      const med = parseFloat(o['Med Bill Amount']) || 0, cour = parseFloat(o['Courier Amount']) || 0, total = med + cour;
+      const pType = (o['Payment Type'] || 'COD').toUpperCase();
+      const rawDate = o['Filter Date'] || '';
+      const dp = rawDate.split('-');
+      const oDate = dp.length === 3 ? `${dp[2]}-${dp[1]}-${dp[0]}` : rawDate;
+
+      const payBox = pType === 'PREPAID'
+        ? `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 0;">
+            <div style="font-weight:900;font-size:26px;color:#6b7280;letter-spacing:2px;border:4px solid #6b7280;border-radius:8px;padding:2px 12px;transform:rotate(-5deg);">PREPAID</div>
+            <div style="font-size:11px;font-weight:bold;margin-top:8px;color:#4b5563;">DO NOT COLLECT CASH</div>
+           </div>`
+        : `<div style="width:100%;">
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:4px;"><span>Medicine Bill</span><span>Rs. ${med.toFixed(2)}</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:4px;padding-bottom:8px;"><span>Courier Charges</span><span>Rs. ${cour.toFixed(2)}</span></div>
+           </div>
+           <div style="display:flex;justify-content:space-between;font-size:14px;align-items:center;border-top:1px solid #000;padding-top:8px;width:100%;">
+            <span style="font-weight:bold;">COD AMOUNT</span><span style="font-weight:900;font-size:18px;">Rs. ${total.toFixed(2)}</span>
+           </div>`;
+
+      const win = window.open('', '_blank', 'width=900,height=650');
+      win.document.write(`<!DOCTYPE html><html><head><title>Print A5 - ${esc(oid)}</title><style>
+        @page{size:portrait;margin:0}*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;padding:0;display:flex;justify-content:center;color:#000;-webkit-print-color-adjust:exact}
+        .box{width:195mm;height:140mm;padding:10px;margin-top:5mm}.tbl{width:100%;height:100%;border:1.5px solid #000;display:flex;flex-direction:column}
+        .row{display:flex;border-bottom:1.5px solid #000}.row:last-child{border-bottom:none}.col{padding:8px 12px;border-right:1.5px solid #000;display:flex;flex-direction:column}.col:last-child{border-right:none}
+        .st{font-size:12px;color:#555;text-transform:uppercase;margin-bottom:4px}</style></head><body>
+        <div class="box"><div class="tbl">
+          <div class="row" style="padding:10px 12px;justify-content:space-between;align-items:center;">
+            <div><h1 style="font-size:24px;font-weight:900;margin:0;">${esc((publicSettings.hospitalName||'NEURO FOUNDATION HOSPITAL').toUpperCase())}</h1>
+            <div style="font-size:12px;font-weight:bold;letter-spacing:2px;color:#374151;margin-top:3px;">PHARMACY | MEDICINE DELIVERY</div></div>
+            <div style="font-size:12px;font-weight:bold;text-align:right;line-height:1.5;"><div>Hospital: ${esc(publicSettings.hospitalPhone||'9790459045')}</div><div>Orders: ${esc(publicSettings.orderPhone||'9442700703')}</div></div>
+          </div>
+          <div class="row" style="flex:1;">
+            <div class="col" style="width:45%;"><div class="st">FROM (SENDER)</div><div style="font-weight:bold;font-size:15px;">Neuro Foundation Hospital - Pharmacy</div><div style="font-size:13px;margin-top:4px;line-height:1.4;">${esc(publicSettings.hospitalAddress||'3 Roads, Salem - 636 009, Tamil Nadu, India')}</div></div>
+            <div class="col" style="width:55%;"><div class="st">TO (PATIENT / RECIPIENT)</div><div style="font-weight:900;font-size:21px;text-transform:uppercase;">${esc(o['Patient Name'])}</div><div style="font-size:13px;margin-top:4px;line-height:1.4;">${esc(o['Address'])}</div><div style="margin-top:4px;font-weight:bold;font-size:14px;">Mobile: ${esc(o['Mobile'])}</div></div>
+          </div>
+          <div class="row" style="flex:1;">
+            <div class="col" style="width:45%;"><div class="st">ORDER & BILL DETAILS</div>
+              <table style="font-size:13px;width:100%;"><tr><td>Bill No</td><td><b>: ${esc(o['Doc Choice Bill No']||'N/A')}</b></td></tr><tr><td>Order ID</td><td><b>: ${esc(oid)}</b></td></tr><tr><td>NF ID</td><td><b>: ${esc(o['NF Number'])}</b></td></tr><tr><td>Date</td><td><b>: ${oDate}</b></td></tr></table>
+            </div>
+            <div class="col" style="width:55%;justify-content:center;align-items:center;"><div class="st">COURIER PARTNER & TRACKING</div>
+              <div style="font-weight:bold;font-size:14px;text-transform:uppercase;margin-bottom:8px;">${esc(o['Courier Name']||'COURIER')}</div>
+              <div style="background:#e5e7eb;border-radius:9999px;padding:6px 24px;border:1px solid #d1d5db;font-weight:900;font-size:20px;">${esc(o['Tracking No']||'PENDING')}</div>
+            </div>
+          </div>
+          <div class="row" style="flex:1.2;">
+            <div class="col" style="width:36%;justify-content:space-between;"><div class="st">PAYMENT: ${pType}</div>${payBox}</div>
+            <div class="col" style="width:32%;justify-content:center;align-items:center;text-align:center;"><div class="st">PACKAGE CONTENT</div><div style="font-weight:900;font-size:16px;margin-top:8px;">MEDICINES</div><div style="font-size:12px;margin-top:6px;">HANDLE WITH CARE</div></div>
+            <div class="col" style="width:32%;"><div class="st">RETURN IF UNDELIVERED</div><div style="font-weight:bold;font-size:13px;margin-top:4px;">Neuro Foundation Hospital</div><div style="font-size:12px;margin-top:4px;">${esc(publicSettings.hospitalAddress||'3 Roads, Salem - 636 009')}</div><div style="font-weight:bold;font-size:13px;margin-top:4px;">${esc(publicSettings.hospitalPhone||'9790459045')}</div></div>
+          </div>
+          <div class="row" style="padding:7px 12px;justify-content:space-between;font-size:12px;font-weight:bold;">
+            <div>Keep Dry</div><div>Handle with Care</div><div>Store in Cool & Dry Place</div><div>Do Not Open</div>
+          </div>
+        </div></div><script>window.onload=()=>{setTimeout(()=>window.print(),600)}<\/script></body></html>`);
+      win.document.close();
+    }
+
+    function getStatusColor(s) {
+      switch (s) {
+        case 'Order Received': return { bg: 'bg-yellow-100', text: 'text-yellow-800', bLine: 'bg-yellow-400' };
+        case 'Pending Doctor Approval': return { bg: 'bg-orange-100', text: 'text-orange-700', bLine: 'bg-orange-500' };
+        case 'Doctor Approved': return { bg: 'bg-teal-100', text: 'text-teal-700', bLine: 'bg-teal-500' };
+        case 'Doctor Rejected': return { bg: 'bg-red-200', text: 'text-red-800', bLine: 'bg-red-600' };
+        case 'Courier Sent': return { bg: 'bg-green-100', text: 'text-green-700', bLine: 'bg-green-500' };
+        case 'Patient Notified': return { bg: 'theme-bg', text: 'text-white', bLine: 'theme-bg' };
+        case 'Delayed': return { bg: 'bg-red-100', text: 'text-red-700', bLine: 'bg-red-600' };
+        case 'Courier Returned': return { bg: 'bg-red-600', text: 'text-white', bLine: 'bg-red-800' };
+        default: return { bg: 'bg-gray-200', text: 'text-gray-700', bLine: 'bg-gray-400' };
+      }
+    }
+  </script>
+</body>
+</html>
