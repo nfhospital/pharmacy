@@ -393,11 +393,32 @@
           </div>
           <div class="font-bold text-slate-500">Mob: ${esc(r.mobile)}${r.alternateMobile ? ' | Alt: ' + esc(r.alternateMobile) : ''}</div>
           ${r.address ? `<div class="mt-1 text-slate-700 font-semibold bg-white p-2 rounded-xl border">${esc(r.address)}</div>` : '<div class="mt-1 text-slate-400 italic">Waiting for patient to submit address...</div>'}
-          ${isReady ? `<button onclick="approveAddressToOrder('${esc(r.reqId)}')" class="mt-2 w-full bg-emerald-600 text-white py-2 rounded-xl font-extrabold shadow hover:bg-emerald-700"><i class="fa-solid fa-check-double mr-1"></i> Verify, Edit & Create Order</button>` : ''}
+          ${isReady ? `
+  <div class="flex gap-2 mt-2">
+    <button onclick="approveAddressToOrder('${esc(r.reqId)}')" class="flex-1 bg-emerald-600 text-white py-2 rounded-xl font-extrabold shadow hover:bg-emerald-700"><i class="fa-solid fa-check-double mr-1"></i> Verify & Create</button>
+    <button onclick="rejectAddressReq('${esc(r.reqId)}')" class="bg-rose-100 text-rose-600 px-3 py-2 rounded-xl font-extrabold hover:bg-rose-200"><i class="fa-solid fa-xmark"></i> Reject</button>
+  </div>` : `
+  <button onclick="rejectAddressReq('${esc(r.reqId)}')" class="mt-2 w-full bg-rose-50 text-rose-600 py-1.5 rounded-xl text-[11px] font-extrabold border border-rose-200 hover:bg-rose-100"><i class="fa-solid fa-xmark mr-1"></i> Cancel / Reject Request</button>`}
         </div>`;
       }).join('');
     }
-
+async function rejectAddressReq(reqId) {
+  const { value: reason, isConfirmed } = await Swal.fire({
+    title: 'Reject Address Request?',
+    input: 'text',
+    inputPlaceholder: 'Enter reason (optional)...',
+    showCancelButton: true,
+    confirmButtonColor: '#e11d48',
+    confirmButtonText: 'Yes, Reject'
+  });
+  if (!isConfirmed) return;
+  showLoader('Rejecting...');
+  try {
+    const r = await apiCall('rejectAddressRequest', { reqId, reason: reason || '' }, session.token);
+    if (r.success) { Swal.fire('Rejected', r.message, 'success'); fetchOrders(false); }
+    else Swal.fire('Error', r.message, 'error');
+  } finally { hideLoader(); }
+}
     function openFreshOrderForm() {
       document.getElementById('newOrderForm').reset();
       document.getElementById('addressReqId').value = '';
