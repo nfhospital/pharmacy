@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Update Delivery Address - Neuro Foundation Hospital</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    .theme-bg { background-color: #078c80; }
+    .theme-text { color: #078c80; }
+    .theme-border { border-color: #078c80; }
+  </style>
+</head>
+<body class="bg-gray-100 font-sans antialiased text-gray-800 min-h-screen pb-10">
+
+  <header class="theme-bg text-white p-4 shadow-md">
+    <div class="max-w-md mx-auto flex items-center gap-3">
+      <img src="logo.png" alt="Logo" onerror="this.style.display='none'" class="w-11 h-11 rounded-xl bg-white p-1 object-contain shadow">
+      <div>
+        <h1 class="text-base font-black leading-tight">NEURO FOUNDATION HOSPITAL</h1>
+        <p class="text-[11px] opacity-90 font-semibold">Confirm Delivery Address</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="p-4 max-w-md mx-auto">
+    <div id="loadingBox" class="bg-white rounded-2xl shadow-sm p-10 text-center">
+      <i class="fa-solid fa-spinner fa-spin text-3xl theme-text"></i>
+    </div>
+
+    <div id="errorBox" class="hidden bg-white rounded-2xl shadow-md p-8 text-center border-t-4 border-red-500">
+      <i class="fa-solid fa-lock text-4xl text-red-500 mb-2"></i>
+      <h2 class="font-black text-lg">Invalid Address Link</h2>
+      <p id="errMsg" class="text-xs text-gray-500 mt-1"></p>
+    </div>
+
+    <div id="addrCard" class="hidden bg-white rounded-2xl shadow-md p-5 border-t-4 theme-border">
+      <div class="mb-4">
+        <span id="oId" class="text-[11px] font-black bg-gray-100 px-2 py-0.5 rounded text-gray-600"></span>
+        <h2 id="pName" class="text-lg font-black text-gray-800 mt-1"></h2>
+      </div>
+
+      <button type="button" id="gpsBtn" onclick="detectLocation()" class="w-full bg-blue-50 border-2 border-blue-300 text-blue-700 font-black py-2.5 rounded-xl text-xs mb-4 hover:bg-blue-100">
+        <i class="fa-solid fa-location-crosshairs mr-1"></i> Use My Current GPS Location (Auto-Fill)
+      </button>
+
+      <form onsubmit="saveAddress(event)" class="space-y-3">
+        <div>
+          <label class="text-xs font-bold text-gray-600">Primary Mobile Number *</label>
+          <input type="tel" id="mobile" pattern="[0-9]{10,12}" class="w-full border-2 p-2.5 rounded-xl font-bold mt-1" required>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-gray-600">Alternate Mobile Number *</label>
+          <input type="tel" id="altMobile" placeholder="10-digit alternate number" pattern="[0-9]{10,12}" class="w-full border-2 p-2.5 rounded-xl font-bold mt-1" required>
+        </div>
+        <div>
+          <label class="text-xs font-bold text-gray-600">Full Delivery Address (Add Door No / Landmark if needed) *</label>
+          <textarea id="address" rows="4" class="w-full border-2 p-2.5 rounded-xl font-bold mt-1" required></textarea>
+        </div>
+        <button type="submit" id="saveBtn" class="w-full theme-bg text-white font-black py-3 rounded-xl shadow-lg">
+          <i class="fa-solid fa-check mr-1"></i> Confirm & Save Address
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script>
+    let orderId = "", accessToken = "";
+
+    window.onload = async () => {
+      const p = new URLSearchParams(window.location.search);
+      orderId = p.get('id'); accessToken = p.get('t');
+      if (!orderId || !accessToken) return showError('Missing security token.');
+
+      const res = await apiCall('publicGetAddress', { orderId, accessToken });
+      document.getElementById('loadingBox').classList.add('hidden');
+      if (!res.success) return showError(res.message);
+
+      document.getElementById('addrCard').classList.remove('hidden');
+      document.getElementById('oId').innerText = res.order.orderId;
+      document.getElementById('pName').innerText = res.order.patientName;
+      document.getElementById('mobile').value = res.order.mobile || '';
+      document.getElementById('altMobile').value = res.order.alternateMobile || '';
+      document.getElementById('address').value = res.order.address || '';
+    };
+
+    function detectLocation() {
+      if (!navigator.geolocation) return Swal.fire('Unsupported', 'GPS not supported on this browser.', 'warning');
+      const btn = document.getElementById('gpsBtn');
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Fetching GPS Address...';
+      navigator.geolocation.getCurrentPosition(async pos => {
+        try {
+          const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`);
+          const d = await r.json();
+          if (d && d.display_name) {
+            document.getElementById('address').value = d.display_name;
+            Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'Location filled! Please verify door number.', showConfirmButton: false, timer: 2500 });
+          }
+        } catch (e) { Swal.fire('Error', 'Could not convert GPS to address. Please type manually.', 'error'); }
+        btn.innerHTML = '<i class="fa-solid fa-location-crosshairs mr-1"></i> Use My Current GPS Location (Auto-Fill)';
+      }, () => {
+        Swal.fire('Permission Denied', 'Please allow location access or type address manually.', 'warning');
+        btn.innerHTML = '<i class="fa-solid fa-location-crosshairs mr-1"></i> Use My Current GPS Location (Auto-Fill)';
+      });
+    }
+
+    async function saveAddress(e) {
+      e.preventDefault();
+      const btn = document.getElementById('saveBtn');
+      btn.disabled = true; btn.innerText = 'Saving...';
+      const res = await apiCall('publicUpdateAddress', {
+        orderId, accessToken,
+        mobile: document.getElementById('mobile').value.trim(),
+        alternateMobile: document.getElementById('altMobile').value.trim(),
+        address: document.getElementById('address').value.trim()
+      });
+      if (res.success) Swal.fire('Saved!', res.message, 'success');
+      else Swal.fire('Error', res.message, 'error');
+      btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-check mr-1"></i> Confirm & Save Address';
+    }
+
+    function showError(msg) {
+      document.getElementById('loadingBox').classList.add('hidden');
+      document.getElementById('errorBox').classList.remove('hidden');
+      document.getElementById('errMsg').innerText = msg;
+    }
+  </script>
+</body>
+</html>
