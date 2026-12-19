@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Service Feedback - Neuro Foundation Hospital</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    .theme-bg { background-color: #078c80; }
+    .theme-text { color: #078c80; }
+    .theme-border { border-color: #078c80; }
+  </style>
+</head>
+<body class="bg-gray-100 font-sans antialiased text-gray-800 min-h-screen pb-10">
+
+  <header class="theme-bg text-white p-4 shadow-md">
+    <div class="max-w-md mx-auto flex items-center gap-3">
+      <img src="logo.png" alt="Logo" onerror="this.style.display='none'" class="w-11 h-11 rounded-xl bg-white p-1 object-contain shadow">
+      <div>
+        <h1 class="text-base font-black leading-tight">NEURO FOUNDATION HOSPITAL</h1>
+        <p class="text-[11px] opacity-90 font-semibold">Patient Delivery Feedback</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="p-4 max-w-md mx-auto">
+    <div id="loadingBox" class="bg-white rounded-2xl p-10 text-center shadow-sm"><i class="fa-solid fa-spinner fa-spin text-3xl theme-text"></i></div>
+
+    <div id="fbCard" class="hidden bg-white rounded-2xl shadow-md p-6 border-t-4 theme-border text-center">
+      <span id="oId" class="text-xs font-black bg-gray-100 px-2.5 py-1 rounded text-gray-600"></span>
+      <h2 class="text-lg font-black text-gray-800 mt-2">How was your medicine delivery?</h2>
+      <p id="pName" class="text-xs text-gray-500 font-bold mb-4"></p>
+
+      <div id="stars" class="flex justify-center gap-2 text-4xl text-gray-300 my-4 cursor-pointer">
+        <i onclick="setStar(1)" class="fa-solid fa-star"></i>
+        <i onclick="setStar(2)" class="fa-solid fa-star"></i>
+        <i onclick="setStar(3)" class="fa-solid fa-star"></i>
+        <i onclick="setStar(4)" class="fa-solid fa-star"></i>
+        <i onclick="setStar(5)" class="fa-solid fa-star"></i>
+      </div>
+
+      <div class="flex flex-wrap justify-center gap-2 my-4 text-xs font-bold">
+        <button type="button" onclick="toggleTag(this)" class="tag-btn border-2 px-3 py-1.5 rounded-full text-gray-600">Fast Delivery</button>
+        <button type="button" onclick="toggleTag(this)" class="tag-btn border-2 px-3 py-1.5 rounded-full text-gray-600">Neat Packing</button>
+        <button type="button" onclick="toggleTag(this)" class="tag-btn border-2 px-3 py-1.5 rounded-full text-gray-600">Helpful Staff</button>
+        <button type="button" onclick="toggleTag(this)" class="tag-btn border-2 px-3 py-1.5 rounded-full text-gray-600">Courier Delay</button>
+      </div>
+
+      <textarea id="comments" rows="3" placeholder="Any suggestions or comments (optional)..." class="w-full border-2 p-3 rounded-xl font-bold text-sm mb-4 outline-none focus:border-[#078c80]"></textarea>
+      <button id="fbBtn" onclick="submitFeedback()" class="w-full theme-bg text-white font-black py-3 rounded-xl shadow-lg">Submit Feedback</button>
+    </div>
+
+    <div id="doneBox" class="hidden bg-white rounded-2xl shadow-md p-8 text-center border-t-4 border-green-500">
+      <i class="fa-solid fa-heart text-4xl text-green-500 mb-2"></i>
+      <h2 class="text-lg font-black">Thank You!</h2>
+      <p class="text-xs font-semibold text-gray-500 mt-1">Your feedback helps us serve you better.</p>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script>
+    let orderId = "", accessToken = "", selectedRating = 5, selectedTags = [];
+
+    window.onload = async () => {
+      const p = new URLSearchParams(window.location.search);
+      orderId = p.get('id'); accessToken = p.get('t');
+      if (!orderId || !accessToken) return document.getElementById('loadingBox').innerText = 'Invalid feedback link.';
+
+      const res = await apiCall('publicGetFeedback', { orderId, accessToken });
+      document.getElementById('loadingBox').classList.add('hidden');
+      if (!res.success) return Swal.fire('Error', res.message, 'error');
+      if (res.order.alreadySubmitted) return document.getElementById('doneBox').classList.remove('hidden');
+
+      document.getElementById('fbCard').classList.remove('hidden');
+      document.getElementById('oId').innerText = res.order.orderId;
+      document.getElementById('pName').innerText = 'Dear ' + res.order.patientName;
+      setStar(5);
+    };
+
+    function setStar(n) {
+      selectedRating = n;
+      document.querySelectorAll('#stars i').forEach((el, i) => {
+        el.className = i < n ? 'fa-solid fa-star text-yellow-400' : 'fa-solid fa-star text-gray-300';
+      });
+    }
+
+    function toggleTag(btn) {
+      const val = btn.innerText;
+      if (selectedTags.includes(val)) {
+        selectedTags = selectedTags.filter(x => x !== val);
+        btn.className = 'tag-btn border-2 px-3 py-1.5 rounded-full text-gray-600';
+      } else {
+        selectedTags.push(val);
+        btn.className = 'tag-btn border-2 theme-border bg-[#f0f9f8] theme-text px-3 py-1.5 rounded-full';
+      }
+    }
+
+    async function submitFeedback() {
+      const btn = document.getElementById('fbBtn');
+      btn.disabled = true; btn.innerText = 'Submitting...';
+      const res = await apiCall('publicSubmitFeedback', {
+        orderId, accessToken, rating: selectedRating, tags: selectedTags,
+        comments: document.getElementById('comments').value.trim()
+      });
+      if (res.success) {
+        document.getElementById('fbCard').classList.add('hidden');
+        document.getElementById('doneBox').classList.remove('hidden');
+      } else { Swal.fire('Error', res.message, 'error'); btn.disabled = false; btn.innerText = 'Submit Feedback'; }
+    }
+  </script>
+</body>
+</html>
