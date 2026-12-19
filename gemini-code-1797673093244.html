@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+  <title>Delivery & Feedback</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: linear-gradient(135deg, #f0fdfa 0%, #e0f2fe 100%); }
+    .grad-header { background: linear-gradient(135deg, #078c80 0%, #0d9488 50%, #0284c7 100%); }
+  </style>
+</head>
+<body class="min-h-screen pb-10 text-slate-800">
+
+  <header class="grad-header text-white p-5 rounded-b-3xl shadow-lg">
+    <div class="max-w-md mx-auto flex items-center gap-3">
+      <img src="logo.png" alt="Logo" onerror="this.style.display='none'" class="w-12 h-12 rounded-2xl bg-white p-1.5 object-contain shadow-md">
+      <div>
+        <h1 class="text-base font-extrabold tracking-tight">NEURO FOUNDATION HOSPITAL</h1>
+        <p class="text-xs text-teal-100 font-semibold">Delivery Confirmation & Feedback</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="p-4 max-w-md mx-auto -mt-3">
+    <div id="loadingBox" class="bg-white rounded-3xl shadow-md p-10 text-center">
+      <i class="fa-solid fa-circle-notch fa-spin text-3xl text-teal-600"></i>
+      <p class="text-xs font-bold text-slate-400 mt-2">Loading order details...</p>
+    </div>
+
+    <div id="errorBox" class="hidden bg-white rounded-3xl shadow-md p-8 text-center border-t-4 border-rose-500">
+      <i class="fa-solid fa-lock text-4xl text-rose-500 mb-2"></i>
+      <h2 class="font-extrabold text-lg">Invalid Link</h2>
+      <p id="errMsg" class="text-xs text-slate-500 mt-1"></p>
+    </div>
+
+    <div id="mainCard" class="hidden bg-white rounded-3xl shadow-xl p-6 space-y-5">
+      <div class="text-center">
+        <span id="oId" class="text-xs font-extrabold bg-teal-50 text-teal-700 border border-teal-200 px-3 py-1 rounded-full"></span>
+        <h2 class="text-xl font-extrabold text-slate-800 mt-3">Did you receive your medicines?</h2>
+        <p id="pName" class="text-xs font-bold text-slate-400 mt-0.5"></p>
+      </div>
+
+      <!-- STEP 1: YES / NO BUTTONS -->
+      <div class="grid grid-cols-2 gap-3">
+        <button type="button" id="btnYes" onclick="selectDelivery('YES')" class="border-2 border-slate-200 p-4 rounded-2xl font-extrabold text-sm flex flex-col items-center gap-1.5 transition hover:border-emerald-500">
+          <i class="fa-solid fa-box-open text-2xl text-emerald-500"></i>
+          <span>YES, Received</span>
+        </button>
+        <button type="button" id="btnNo" onclick="selectDelivery('NO')" class="border-2 border-slate-200 p-4 rounded-2xl font-extrabold text-sm flex flex-col items-center gap-1.5 transition hover:border-rose-500">
+          <i class="fa-solid fa-truck-ramp-box text-2xl text-rose-500"></i>
+          <span>NO, Not Yet</span>
+        </button>
+      </div>
+
+      <!-- YES -> FEEDBACK SECTION -->
+      <div id="yesSection" class="hidden space-y-4 pt-3 border-t">
+        <div class="text-center">
+          <div class="text-xs font-extrabold text-slate-500 uppercase">Rate Our Service</div>
+          <div id="stars" class="flex justify-center gap-2 text-4xl my-2 cursor-pointer">
+            <i onclick="setStar(1)" class="fa-solid fa-star text-amber-400"></i>
+            <i onclick="setStar(2)" class="fa-solid fa-star text-amber-400"></i>
+            <i onclick="setStar(3)" class="fa-solid fa-star text-amber-400"></i>
+            <i onclick="setStar(4)" class="fa-solid fa-star text-amber-400"></i>
+            <i onclick="setStar(5)" class="fa-solid fa-star text-amber-400"></i>
+          </div>
+          <div class="flex flex-wrap justify-center gap-2 mt-3 text-xs font-bold">
+            <button type="button" onclick="toggleTag(this)" class="border-2 px-3 py-1.5 rounded-full text-slate-600">Fast Delivery</button>
+            <button type="button" onclick="toggleTag(this)" class="border-2 px-3 py-1.5 rounded-full text-slate-600">Neat Packing</button>
+            <button type="button" onclick="toggleTag(this)" class="border-2 px-3 py-1.5 rounded-full text-slate-600">Helpful Staff</button>
+            <button type="button" onclick="toggleTag(this)" class="border-2 px-3 py-1.5 rounded-full text-slate-600">Delayed</button>
+          </div>
+        </div>
+        <textarea id="yesComments" rows="2" placeholder="Any comments or suggestions (optional)..." class="w-full border-2 rounded-2xl p-3 text-sm font-semibold outline-none focus:border-teal-600"></textarea>
+        <button id="submitYesBtn" onclick="submitForm('YES')" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-extrabold py-3.5 rounded-2xl shadow-lg">Submit Confirmation & Feedback</button>
+      </div>
+
+      <!-- NO -> ISSUE SECTION -->
+      <div id="noSection" class="hidden space-y-3 pt-3 border-t">
+        <div class="bg-rose-50 border border-rose-200 p-3 rounded-2xl text-xs font-bold text-rose-700">
+          <i class="fa-solid fa-circle-exclamation mr-1"></i> Sorry for the delay! Let us know any details and our team will immediately track your parcel.
+        </div>
+        <textarea id="noComments" rows="3" placeholder="e.g. Courier didn't call, wrong area..." class="w-full border-2 rounded-2xl p-3 text-sm font-semibold outline-none focus:border-rose-500"></textarea>
+        <button id="submitNoBtn" onclick="submitForm('NO')" class="w-full bg-gradient-to-r from-rose-500 to-red-600 text-white font-extrabold py-3.5 rounded-2xl shadow-lg">Report Delivery Issue</button>
+      </div>
+    </div>
+
+    <div id="doneBox" class="hidden bg-white rounded-3xl shadow-xl p-8 text-center">
+      <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto text-3xl mb-3">
+        <i class="fa-solid fa-heart"></i>
+      </div>
+      <h2 class="text-xl font-extrabold text-slate-800">Thank You!</h2>
+      <p id="doneMsg" class="text-xs font-semibold text-slate-500 mt-1">Your response has been recorded.</p>
+    </div>
+  </main>
+
+  <script src="config.js"></script>
+  <script>
+    let code = "", selectedRating = 5, selectedTags = [];
+
+    window.onload = async () => {
+      code = new URLSearchParams(window.location.search).get('c') || '';
+      if (!code) return showErr('Missing security code.');
+      const res = await apiCall('publicGetDeliveryFeedback', { code });
+      document.getElementById('loadingBox').classList.add('hidden');
+      if (!res.success) return showErr(res.message);
+      if (res.order.alreadyCompleted) {
+        document.getElementById('doneBox').classList.remove('hidden');
+        document.getElementById('doneMsg').innerText = 'Feedback already submitted for ' + res.order.orderId + '. Thank you!';
+        return;
+      }
+      document.getElementById('mainCard').classList.remove('hidden');
+      document.getElementById('oId').innerText = res.order.orderId;
+      document.getElementById('pName').innerText = 'Dear ' + res.order.patientName;
+    };
+
+    function selectDelivery(ans) {
+      document.getElementById('btnYes').className = ans === 'YES' ? 'border-2 border-emerald-500 bg-emerald-50 p-4 rounded-2xl font-extrabold text-sm flex flex-col items-center gap-1.5 shadow-sm' : 'border-2 border-slate-200 p-4 rounded-2xl font-extrabold text-sm flex flex-col items-center gap-1.5 opacity-60';
+      document.getElementById('btnNo').className = ans === 'NO' ? 'border-2 border-rose-500 bg-rose-50 p-4 rounded-2xl font-extrabold text-sm flex flex-col items-center gap-1.5 shadow-sm' : 'border-2 border-slate-200 p-4 rounded-2xl font-extrabold text-sm flex flex-col items-center gap-1.5 opacity-60';
+      document.getElementById('yesSection').classList.toggle('hidden', ans !== 'YES');
+      document.getElementById('noSection').classList.toggle('hidden', ans !== 'NO');
+    }
+
+    function setStar(n) {
+      selectedRating = n;
+      document.querySelectorAll('#stars i').forEach((el, i) => el.className = i < n ? 'fa-solid fa-star text-amber-400' : 'fa-solid fa-star text-slate-200');
+    }
+
+    function toggleTag(btn) {
+      const v = btn.innerText;
+      if (selectedTags.includes(v)) { selectedTags = selectedTags.filter(x => x !== v); btn.className = 'border-2 px-3 py-1.5 rounded-full text-slate-600'; }
+      else { selectedTags.push(v); btn.className = 'border-2 border-teal-500 bg-teal-50 text-teal-700 px-3 py-1.5 rounded-full'; }
+    }
+
+    async function submitForm(ans) {
+      const btn = document.getElementById(ans === 'YES' ? 'submitYesBtn' : 'submitNoBtn');
+      btn.disabled = true; btn.innerText = 'Submitting...';
+      const res = await apiCall('publicSubmitDeliveryFeedback', {
+        code, received: ans, rating: selectedRating, tags: selectedTags,
+        comments: document.getElementById(ans === 'YES' ? 'yesComments' : 'noComments').value.trim()
+      });
+      if (res.success) {
+        document.getElementById('mainCard').classList.add('hidden');
+        document.getElementById('doneBox').classList.remove('hidden');
+        document.getElementById('doneMsg').innerText = res.message;
+      } else { Swal.fire('Error', res.message, 'error'); btn.disabled = false; btn.innerText = 'Try Again'; }
+    }
+
+    function showErr(m) { document.getElementById('loadingBox').classList.add('hidden'); document.getElementById('errorBox').classList.remove('hidden'); document.getElementById('errMsg').innerText = m; }
+  </script>
+</body>
+</html>
