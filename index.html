@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-  <title>Neuro Foundation - Pharmacy Portal v2.2</title>
+  <title>Neuro Foundation - Pharmacy Portal v2.3</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -12,7 +12,7 @@
   <style>
     body { font-family: 'Plus Jakarta Sans', sans-serif; background: linear-gradient(135deg, #f0fdfa 0%, #f1f5f9 50%, #eef2ff 100%); min-height: 100vh; }
     .hidden { display: none !important; }
-    .spinner { border-top-color: #078c80; animation: spin 0.9s linear infinite; }
+    .spinner { border-top-color: #078c80; animation: spin 0.8s linear infinite; }
     @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     .grad-nav { background: linear-gradient(135deg, #078c80 0%, #0d9488 55%, #0284c7 100%); }
     .theme-bg { background-color: #078c80; }
@@ -24,9 +24,9 @@
 <body class="antialiased text-slate-800">
 
   <!-- LOADER -->
-  <div id="loader" class="fixed inset-0 bg-white/85 backdrop-blur-sm z-[100] flex flex-col justify-center items-center hidden">
-    <div class="border-4 border-teal-100 rounded-full w-12 h-12 spinner"></div>
-    <p class="mt-3 font-extrabold theme-text text-sm" id="loaderText">Processing...</p>
+  <div id="loader" class="fixed inset-0 bg-white/80 backdrop-blur-sm z-[100] flex flex-col justify-center items-center hidden">
+    <div class="border-4 border-teal-100 rounded-full w-11 h-11 spinner"></div>
+    <p class="mt-2.5 font-extrabold theme-text text-xs" id="loaderText">Syncing...</p>
   </div>
 
   <!-- LOGIN SCREEN -->
@@ -34,8 +34,8 @@
     <div class="bg-white rounded-3xl shadow-2xl p-8 w-full max-w-md border-t-4 theme-border">
       <div class="text-center mb-6">
         <img src="logo.png" alt="Logo" onerror="this.style.display='none'" class="w-16 h-16 mx-auto mb-2 object-contain">
-        <h1 class="text-2xl font-extrabold text-slate-800 tracking-tight">Neuro Foundation</h1>
-        <p class="text-xs text-teal-600 font-bold uppercase tracking-wider mt-0.5">Pharmacy Order Portal v2.2</p>
+        <h1 class="text-2xl font-extrabold text-slate-800">Neuro Foundation</h1>
+        <p class="text-xs text-teal-600 font-bold uppercase tracking-wider mt-0.5">Pharmacy Order Portal v2.3</p>
       </div>
       <form onsubmit="handleLogin(event)" class="space-y-4">
         <input type="text" id="username" placeholder="Username" class="w-full border-2 border-slate-200 rounded-2xl p-3.5 focus-theme font-bold text-sm" required>
@@ -51,7 +51,6 @@
 
   <!-- MAIN DASHBOARD -->
   <div id="appScreen" class="hidden min-h-screen pb-24">
-    <!-- NAVBAR -->
     <header class="grad-nav text-white px-3 sm:px-5 py-3 shadow-lg sticky top-0 z-40">
       <div class="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -63,76 +62,58 @@
         </div>
         <div class="flex items-center gap-1.5 sm:gap-2">
           <select id="fySelector" onchange="changeFinancialYear()" class="bg-white/20 text-white text-xs font-bold px-2.5 py-1.5 rounded-xl outline-none border border-white/30"></select>
-          <button id="preOrderLinkBtn" onclick="openPreOrderModal()" class="hidden bg-sky-400 text-slate-900 px-2.5 py-1.5 rounded-xl text-xs font-extrabold shadow hover:bg-sky-300" title="Send Address Link Before Order">
-            <i class="fa-solid fa-paper-plane"></i> <span class="hidden sm:inline">Pre-Order Link</span>
+          <button id="preOrderLinkBtn" onclick="openPreOrderModal()" class="hidden bg-sky-400 text-slate-900 px-2.5 py-1.5 rounded-xl text-xs font-extrabold shadow hover:bg-sky-300">
+            <i class="fa-solid fa-location-dot"></i> <span class="hidden sm:inline">Request Address</span>
           </button>
-          <button id="toggleNewOrderBtn" onclick="toggleReceptionForm()" class="hidden bg-amber-400 text-slate-900 px-2.5 py-1.5 rounded-xl text-xs font-extrabold shadow hover:bg-amber-300">
+          <button id="toggleNewOrderBtn" onclick="openFreshOrderForm()" class="hidden bg-amber-400 text-slate-900 px-2.5 py-1.5 rounded-xl text-xs font-extrabold shadow hover:bg-amber-300">
             <i class="fa-solid fa-plus"></i> <span class="hidden sm:inline">New Order</span>
           </button>
-          <button onclick="fetchOrders(true)" class="bg-white/20 hover:bg-white/30 px-2.5 py-1.5 rounded-xl text-xs font-bold" title="Refresh">
-            <i class="fa-solid fa-rotate"></i>
-          </button>
-          <button onclick="exportCSV()" class="bg-white theme-text px-2.5 py-1.5 rounded-xl text-xs font-extrabold shadow" title="Export CSV">
-            <i class="fa-solid fa-file-csv"></i>
-          </button>
-          <button id="adminPanelBtn" onclick="openAdminModal()" class="hidden bg-slate-900 text-white px-2.5 py-1.5 rounded-xl text-xs font-bold shadow" title="Master Settings">
-            <i class="fa-solid fa-sliders"></i> <span class="hidden md:inline">Master</span>
-          </button>
-          <button onclick="logout()" class="bg-rose-500 hover:bg-rose-600 px-2.5 py-1.5 rounded-xl text-xs font-bold shadow" title="Logout">
-            <i class="fa-solid fa-power-off"></i>
-          </button>
+          <button onclick="fetchOrders(true)" class="bg-white/20 hover:bg-white/30 px-2.5 py-1.5 rounded-xl text-xs font-bold" title="Refresh"><i class="fa-solid fa-rotate"></i></button>
+          <button onclick="exportCSV()" class="bg-white theme-text px-2.5 py-1.5 rounded-xl text-xs font-extrabold shadow" title="Export CSV"><i class="fa-solid fa-file-csv"></i></button>
+          <button id="adminPanelBtn" onclick="openAdminModal()" class="hidden bg-slate-900 text-white px-2.5 py-1.5 rounded-xl text-xs font-bold shadow"><i class="fa-solid fa-sliders"></i> <span class="hidden md:inline">Master</span></button>
+          <button onclick="logout()" class="bg-rose-500 hover:bg-rose-600 px-2.5 py-1.5 rounded-xl text-xs font-bold shadow"><i class="fa-solid fa-power-off"></i></button>
         </div>
       </div>
     </header>
 
     <div class="p-3 sm:p-5 max-w-7xl mx-auto">
-      <!-- COLORFUL STATS CARDS -->
+      <!-- COLORFUL STATS -->
       <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5 mb-4">
-        <div class="bg-gradient-to-br from-slate-700 to-slate-900 text-white p-3 rounded-2xl shadow-md text-center">
-          <div class="text-xl font-extrabold" id="statTotal">0</div>
-          <div class="text-[10px] font-bold opacity-80 uppercase">Total</div>
-        </div>
-        <div class="bg-gradient-to-br from-amber-400 to-orange-500 text-white p-3 rounded-2xl shadow-md text-center">
-          <div class="text-xl font-extrabold" id="statProcessing">0</div>
-          <div class="text-[10px] font-bold opacity-90 uppercase">In-Process</div>
-        </div>
-        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-3 rounded-2xl shadow-md text-center">
-          <div class="text-xl font-extrabold" id="statShipped">0</div>
-          <div class="text-[10px] font-bold opacity-90 uppercase">Shipped</div>
-        </div>
-        <div class="bg-gradient-to-br from-violet-500 to-purple-600 text-white p-3 rounded-2xl shadow-md text-center">
-          <div class="text-xl font-extrabold" id="statVerify">0</div>
-          <div class="text-[10px] font-bold opacity-90 uppercase">UPI Verify</div>
-        </div>
-        <div class="bg-gradient-to-br from-rose-500 to-red-600 text-white p-3 rounded-2xl shadow-md text-center">
-          <div class="text-base sm:text-lg font-extrabold">₹<span id="statRevPending">0</span></div>
-          <div class="text-[10px] font-bold opacity-90 uppercase">Cash Pending</div>
-        </div>
-        <div class="bg-gradient-to-br from-cyan-500 to-blue-600 text-white p-3 rounded-2xl shadow-md text-center">
-          <div class="text-base sm:text-lg font-extrabold">₹<span id="statRevReceived">0</span></div>
-          <div class="text-[10px] font-bold opacity-90 uppercase">Cash Received</div>
-        </div>
+        <div class="bg-gradient-to-br from-slate-700 to-slate-900 text-white p-3 rounded-2xl shadow-md text-center"><div class="text-xl font-extrabold" id="statTotal">0</div><div class="text-[10px] font-bold opacity-80 uppercase">Total</div></div>
+        <div class="bg-gradient-to-br from-amber-400 to-orange-500 text-white p-3 rounded-2xl shadow-md text-center"><div class="text-xl font-extrabold" id="statProcessing">0</div><div class="text-[10px] font-bold opacity-90 uppercase">In-Process</div></div>
+        <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white p-3 rounded-2xl shadow-md text-center"><div class="text-xl font-extrabold" id="statShipped">0</div><div class="text-[10px] font-bold opacity-90 uppercase">Shipped</div></div>
+        <div class="bg-gradient-to-br from-violet-500 to-purple-600 text-white p-3 rounded-2xl shadow-md text-center"><div class="text-xl font-extrabold" id="statVerify">0</div><div class="text-[10px] font-bold opacity-90 uppercase">UPI Verify</div></div>
+        <div class="bg-gradient-to-br from-rose-500 to-red-600 text-white p-3 rounded-2xl shadow-md text-center"><div class="text-base sm:text-lg font-extrabold">₹<span id="statRevPending">0</span></div><div class="text-[10px] font-bold opacity-90 uppercase">Cash Pending</div></div>
+        <div class="bg-gradient-to-br from-cyan-500 to-blue-600 text-white p-3 rounded-2xl shadow-md text-center"><div class="text-base sm:text-lg font-extrabold">₹<span id="statRevReceived">0</span></div><div class="text-[10px] font-bold opacity-90 uppercase">Cash Received</div></div>
       </div>
 
-      <!-- COORDINATOR QUICK TABS (Visible only for Coordinator) -->
+      <!-- PENDING ADDRESS VERIFICATION QUEUE (RECEPTION / ADMIN) -->
+      <div id="pendingAddrSection" class="hidden mb-5 bg-white rounded-3xl shadow-md border-2 border-sky-200 p-4">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-extrabold text-sm text-sky-800"><i class="fa-solid fa-map-location-dot text-sky-600 mr-1.5"></i> Patient Address Requests (Verify & Approve to Create Order)</h3>
+          <span id="pendingAddrCount" class="bg-sky-100 text-sky-800 text-xs font-extrabold px-2.5 py-0.5 rounded-full">0</span>
+        </div>
+        <div id="pendingAddrList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- COORDINATOR QUICK TABS -->
       <div id="coordQuickTabs" class="hidden flex gap-2 mb-4 overflow-x-auto pb-1">
-        <button onclick="setCoordTab('Pending Doctor Approval')" id="ctab-Pending" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-orange-500 text-white shadow">⏳ Pending Approval</button>
-        <button onclick="setCoordTab('Doctor Approved')" id="ctab-Approved" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-teal-700 border-2 border-teal-200">✅ Doctor Approved</button>
-        <button onclick="setCoordTab('Doctor Rejected')" id="ctab-Rejected" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-rose-600 border-2 border-rose-200">❌ Doctor Rejected</button>
-        <button onclick="setCoordTab('All')" id="ctab-All" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-600 border-2 border-slate-200">📋 All</button>
+        <button onclick="setCoordTab('Pending Doctor Approval')" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-orange-500 text-white shadow">⏳ Pending Approval</button>
+        <button onclick="setCoordTab('Doctor Approved')" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-teal-700 border-2 border-teal-200">✅ Doctor Approved</button>
+        <button onclick="setCoordTab('Doctor Rejected')" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-rose-600 border-2 border-rose-200">❌ Doctor Rejected</button>
+        <button onclick="setCoordTab('All')" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-600 border-2 border-slate-200">📋 All</button>
       </div>
 
-      <!-- RECEPTION CREATE ORDER FORM (Strictly Reception & Admin Only) -->
+      <!-- RECEPTION CREATE / APPROVE ORDER FORM -->
       <div id="receptionView" class="hidden bg-white p-5 rounded-3xl shadow-xl mb-5 border-t-4 theme-border max-w-2xl mx-auto">
         <div class="flex justify-between items-center mb-3">
-          <h2 class="font-extrabold text-base text-slate-800"><i class="fa-solid fa-user-plus theme-text mr-1"></i> Create New Order</h2>
-          <button onclick="toggleReceptionForm()" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-times text-lg"></i></button>
+          <h2 id="orderFormTitle" class="font-extrabold text-base text-slate-800"><i class="fa-solid fa-user-plus theme-text mr-1"></i> Create New Order</h2>
+          <button onclick="document.getElementById('receptionView').classList.add('hidden')" class="text-slate-400 hover:text-slate-700"><i class="fa-solid fa-times text-lg"></i></button>
         </div>
         <form id="newOrderForm" onsubmit="submitOrder(event)" class="space-y-3">
+          <input type="hidden" id="addressReqId">
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <select id="receptionStaff" class="w-full border-2 p-2.5 rounded-xl focus-theme font-bold text-sm" required>
-              <option value="" disabled selected>Select Staff Name</option>
-            </select>
+            <select id="receptionStaff" class="w-full border-2 p-2.5 rounded-xl focus-theme font-bold text-sm" required><option value="" disabled selected>Select Staff Name</option></select>
             <select id="paymentType" class="w-full border-2 p-2.5 rounded-xl focus-theme font-bold text-sm" required>
               <option value="COD">COD (Collect Cash)</option>
               <option value="PREPAID">PREPAID (Online UPI)</option>
@@ -151,12 +132,12 @@
             <input type="text" id="patientName" placeholder="Patient Name *" class="col-span-2 w-full border-2 p-2.5 rounded-xl focus-theme font-bold text-sm" required>
             <input type="number" id="daysOfMeds" placeholder="Days *" class="w-full border-2 p-2.5 rounded-xl focus-theme font-bold bg-teal-50 text-sm" required>
           </div>
-          <textarea id="address" placeholder="Full Delivery Address *" rows="2" class="w-full border-2 p-2.5 rounded-xl focus-theme font-bold text-sm" required></textarea>
+          <textarea id="address" placeholder="Full Delivery Address (Editable) *" rows="2" class="w-full border-2 p-2.5 rounded-xl focus-theme font-bold text-sm" required></textarea>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input type="text" id="receptionRemarks" placeholder="Remarks (Optional)" class="w-full border-2 p-2.5 rounded-xl focus-theme font-bold text-sm">
             <input type="file" id="prescriptionFile" accept="image/*,.pdf" class="w-full text-xs border-2 p-2 rounded-xl bg-slate-50">
           </div>
-          <button type="submit" class="w-full grad-nav text-white py-3 rounded-2xl font-extrabold shadow-lg">Process Order</button>
+          <button type="submit" id="createOrderBtn" class="w-full grad-nav text-white py-3 rounded-2xl font-extrabold shadow-lg">Approve & Create Order</button>
         </form>
       </div>
 
@@ -169,38 +150,19 @@
           </div>
           <button onclick="currentPage=1;fetchOrders(true)" class="grad-nav text-white px-6 py-2.5 rounded-2xl font-extrabold text-sm shadow">Search</button>
         </div>
-
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
-          <div class="flex items-center gap-1.5 bg-slate-50 p-2 rounded-xl border text-xs font-bold">
-            <span class="text-slate-400">From:</span>
-            <input type="date" id="fromDate" class="bg-transparent flex-1 outline-none" onchange="currentPage=1;fetchOrders(true)">
-          </div>
-          <div class="flex items-center gap-1.5 bg-slate-50 p-2 rounded-xl border text-xs font-bold">
-            <span class="text-slate-400">To:</span>
-            <input type="date" id="toDate" class="bg-transparent flex-1 outline-none" onchange="currentPage=1;fetchOrders(true)">
-          </div>
-          <div class="flex items-center gap-1.5 bg-slate-50 p-2 rounded-xl border text-xs font-bold">
-            <span class="text-slate-400">Month:</span>
-            <input type="month" id="monthFilter" class="bg-transparent flex-1 outline-none" onchange="handleMonthFilter()">
-          </div>
-          <button onclick="clearAllFilters()" class="bg-white border-2 theme-border theme-text px-3 py-2 rounded-xl text-xs font-extrabold hover:bg-teal-50">
-            <i class="fa-solid fa-eraser mr-1"></i> Reset Filters
-          </button>
+          <div class="flex items-center gap-1.5 bg-slate-50 p-2 rounded-xl border text-xs font-bold"><span class="text-slate-400">From:</span><input type="date" id="fromDate" class="bg-transparent flex-1 outline-none" onchange="currentPage=1;fetchOrders(true)"></div>
+          <div class="flex items-center gap-1.5 bg-slate-50 p-2 rounded-xl border text-xs font-bold"><span class="text-slate-400">To:</span><input type="date" id="toDate" class="bg-transparent flex-1 outline-none" onchange="currentPage=1;fetchOrders(true)"></div>
+          <div class="flex items-center gap-1.5 bg-slate-50 p-2 rounded-xl border text-xs font-bold"><span class="text-slate-400">Month:</span><input type="month" id="monthFilter" class="bg-transparent flex-1 outline-none" onchange="handleMonthFilter()"></div>
+          <button onclick="clearAllFilters()" class="bg-white border-2 theme-border theme-text px-3 py-2 rounded-xl text-xs font-extrabold hover:bg-teal-50"><i class="fa-solid fa-eraser mr-1"></i> Reset Filters</button>
         </div>
-
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <select id="statusFilter" class="border-2 border-slate-200 p-2.5 rounded-xl focus-theme font-bold text-xs text-slate-700" onchange="currentPage=1;fetchOrders(true)"></select>
           <select id="payModeFilter" class="border-2 border-slate-200 p-2.5 rounded-xl focus-theme font-bold text-xs text-slate-700" onchange="currentPage=1;fetchOrders(true)">
-            <option value="All">Payment Mode: All</option>
-            <option value="COD">COD Only</option>
-            <option value="PREPAID">PREPAID Only</option>
+            <option value="All">Payment Mode: All</option><option value="COD">COD Only</option><option value="PREPAID">PREPAID Only</option>
           </select>
           <select id="payStatusFilter" class="border-2 border-slate-200 p-2.5 rounded-xl focus-theme font-bold text-xs text-slate-700" onchange="currentPage=1;fetchOrders(true)">
-            <option value="All">Payment Status: All</option>
-            <option value="Pending">Pending</option>
-            <option value="Verification Pending">UPI Verification Pending</option>
-            <option value="Received">Received (Paid)</option>
-            <option value="Returned">Returned</option>
+            <option value="All">Payment Status: All</option><option value="Pending">Pending</option><option value="Verification Pending">UPI Verification Pending</option><option value="Received">Received (Paid)</option><option value="Returned">Returned</option>
           </select>
         </div>
       </div>
@@ -230,19 +192,18 @@
   </div>
 
   <!-- WORKFLOW ACTION MODAL -->
-  <div id="actionModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div id="actionModal" class="fixed inset-0 bg-slate-900/70 z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
       <button onclick="stopScanner();closeModal('actionModal')" class="absolute top-4 right-4 text-slate-400 bg-slate-100 rounded-full w-8 h-8"><i class="fa-solid fa-times"></i></button>
       <h3 id="modalTitle" class="font-extrabold text-lg mb-4 text-slate-800">Action</h3>
-      <input type="hidden" id="modalOrderId">
-      <input type="hidden" id="modalActionType">
+      <input type="hidden" id="modalOrderId"><input type="hidden" id="modalActionType">
       <div id="modalContent" class="space-y-3"></div>
       <div id="qrReaderBox" class="hidden mt-3 rounded-2xl overflow-hidden border-2 border-teal-400"></div>
       <button id="modalSubmitBtn" onclick="saveWorkflowAction()" class="w-full text-white py-3.5 rounded-2xl font-extrabold mt-5 shadow-lg"></button>
     </div>
   </div>
 
-  <!-- FULL STAFF AUDIT TIMELINE MODAL -->
+  <!-- FULL STAFF HISTORY MODAL -->
   <div id="timelineModal" class="fixed inset-0 bg-slate-900/70 z-50 hidden flex items-center justify-center p-4">
     <div class="bg-white w-full max-w-lg rounded-3xl p-6 shadow-2xl relative max-h-[85vh] overflow-y-auto">
       <button onclick="closeModal('timelineModal')" class="absolute top-4 right-4 text-slate-400 bg-slate-100 rounded-full w-8 h-8"><i class="fa-solid fa-times"></i></button>
@@ -262,30 +223,22 @@
         <button onclick="switchAdminTab('users')" id="tabBtn-users" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700">Staff Users</button>
         <button onclick="switchAdminTab('yearend')" id="tabBtn-yearend" class="px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700">Year-End Close</button>
       </div>
-      <div id="adminTab-settings" class="space-y-3">
-        <div id="settingsFormFields" class="space-y-2.5 max-h-[50vh] overflow-y-auto pr-1"></div>
-        <button onclick="saveSettings()" class="w-full grad-nav text-white font-extrabold py-3 rounded-2xl shadow">Save All Master Settings</button>
-      </div>
+      <div id="adminTab-settings" class="space-y-3"><div id="settingsFormFields" class="space-y-2.5 max-h-[50vh] overflow-y-auto pr-1"></div><button onclick="saveSettings()" class="w-full grad-nav text-white font-extrabold py-3 rounded-2xl shadow">Save Settings</button></div>
       <div id="adminTab-users" class="hidden space-y-4">
         <form onsubmit="createUser(event)" class="bg-slate-50 p-3 rounded-2xl border grid grid-cols-1 sm:grid-cols-2 gap-2">
           <input type="text" id="nuName" placeholder="Full Name" class="border p-2 rounded-xl text-xs font-bold" required>
           <input type="text" id="nuUser" placeholder="Username" class="border p-2 rounded-xl text-xs font-bold" required>
           <input type="password" id="nuPass" placeholder="Password" class="border p-2 rounded-xl text-xs font-bold" required>
-          <select id="nuRole" class="border p-2 rounded-xl text-xs font-bold" required>
-            <option value="reception">Reception</option><option value="pharmacy">Pharmacy</option>
-            <option value="coordinator">Coordinator</option><option value="accounts">Accounts</option><option value="admin">Admin</option>
-          </select>
+          <select id="nuRole" class="border p-2 rounded-xl text-xs font-bold" required><option value="reception">Reception</option><option value="pharmacy">Pharmacy</option><option value="coordinator">Coordinator</option><option value="accounts">Accounts</option><option value="admin">Admin</option></select>
           <button type="submit" class="sm:col-span-2 theme-bg text-white py-2.5 rounded-xl text-xs font-extrabold">+ Add Staff User</button>
         </form>
         <div id="usersList" class="space-y-2"></div>
       </div>
       <div id="adminTab-yearend" class="hidden space-y-3">
-        <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl text-xs font-bold text-amber-900">
-          Moves Completed / Paid / Cancelled / Returned orders into an Archive sheet while keeping open orders active.
-        </div>
+        <div class="bg-amber-50 border border-amber-200 p-4 rounded-2xl text-xs font-bold text-amber-900">Moves Completed / Paid / Cancelled / Returned orders into an Archive sheet.</div>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <input type="text" id="yeCloseFy" value="2026-27" placeholder="Closing FY" class="border-2 p-2.5 rounded-xl font-bold text-sm">
-          <input type="text" id="yeNextFy" value="2027-28" placeholder="Next FY" class="border-2 p-2.5 rounded-xl font-bold text-sm">
+          <input type="text" id="yeCloseFy" value="2026-27" class="border-2 p-2.5 rounded-xl font-bold text-sm">
+          <input type="text" id="yeNextFy" value="2027-28" class="border-2 p-2.5 rounded-xl font-bold text-sm">
           <input type="text" id="yePrefix" placeholder="New Prefix (Optional)" class="border-2 p-2.5 rounded-xl font-bold text-sm">
         </div>
         <button onclick="runYearEndClose()" class="w-full bg-rose-600 text-white font-extrabold py-3 rounded-2xl shadow">Execute Year-End Close</button>
@@ -295,20 +248,20 @@
 
   <script src="config.js"></script>
   <script>
-    let session = null, publicSettings = {}, currentOrders = [], currentPage = 1, totalPages = 1, isArchiveView = false, selectedBulkMap = {}, autoSyncTimer = null, html5Qr = null;
+    let session = null, publicSettings = {}, currentOrders = [], pendingAddrList = [], currentPage = 1, totalPages = 1, isArchiveView = false, selectedBulkMap = {}, autoSyncTimer = null, html5Qr = null;
 
     window.onload = () => {
       try { const s = localStorage.getItem('nfPharmacySessionV2'); if (s) session = JSON.parse(s); } catch (e) {}
-      if (session && session.token) initDashboard();
+      if (session && session.token) initDashboardFast();
       else document.getElementById('authScreen').classList.remove('hidden');
     };
 
-    function showLoader(m = 'Processing...') { document.getElementById('loaderText').innerText = m; document.getElementById('loader').classList.remove('hidden'); }
+    function showLoader(m = 'Syncing...') { document.getElementById('loaderText').innerText = m; document.getElementById('loader').classList.remove('hidden'); }
     function hideLoader() { document.getElementById('loader').classList.add('hidden'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
     async function runSetup() {
-      showLoader('Upgrading System to v2.2...');
+      showLoader('Upgrading System to v2.3...');
       try { const r = await apiCall('setupSystem'); Swal.fire(r.success ? 'Success' : 'Error', r.message, r.success ? 'success' : 'error'); }
       finally { hideLoader(); }
     }
@@ -320,14 +273,15 @@
         if (res.success) {
           session = { token: res.token, role: res.role, name: res.name, username: res.username };
           localStorage.setItem('nfPharmacySessionV2', JSON.stringify(session));
-          initDashboard();
+          initDashboardFast();
         } else Swal.fire('Login Failed', res.message, 'error');
       } finally { hideLoader(); }
     }
 
     function logout() {
       if (session && session.token) apiCall('logout', {}, session.token).catch(() => {});
-      localStorage.removeItem('nfPharmacySessionV2'); clearInterval(autoSyncTimer); session = null;
+      localStorage.removeItem('nfPharmacySessionV2'); localStorage.removeItem('nfCacheV23');
+      clearInterval(autoSyncTimer); session = null;
       document.getElementById('appScreen').classList.add('hidden'); document.getElementById('authScreen').classList.remove('hidden');
       document.getElementById('password').value = '';
     }
@@ -335,7 +289,6 @@
     function configureRoleFilters(role) {
       const sf = document.getElementById('statusFilter'), pm = document.getElementById('payModeFilter'), ps = document.getElementById('payStatusFilter');
       document.getElementById('coordQuickTabs').classList.toggle('hidden', role !== 'coordinator');
-
       if (role === 'coordinator') {
         sf.innerHTML = `<option value="Pending Doctor Approval">Pending Doctor Approval</option><option value="Doctor Approved">Doctor Approved</option><option value="Doctor Rejected">Doctor Rejected</option><option value="All">All Coordinator Orders</option>`;
         pm.classList.add('hidden'); ps.classList.add('hidden');
@@ -343,79 +296,140 @@
         sf.innerHTML = `<option value="Payment Pending">Payment Pending (Shipped)</option><option value="Payment Received">Payment Received</option><option value="Courier Returned">Courier Returned</option><option value="All">All Orders</option>`;
         pm.classList.remove('hidden'); ps.classList.remove('hidden');
       } else if (role === 'pharmacy') {
-        sf.innerHTML = `<option value="All">All Pharmacy Statuses</option><option value="Order Received">Order Received (New)</option><option value="Pending Doctor Approval">Waiting Approval</option><option value="Doctor Approved">Doctor Approved</option><option value="Courier Sent">Dispatched</option><option value="Patient Notified">Patient Notified</option><option value="Delivered">Delivered</option><option value="Delivery Issue">Delivery Issue</option><option value="Courier Returned">Courier Returned</option><option value="Delayed">Delayed</option>`;
+        sf.innerHTML = `<option value="All">All Pharmacy Statuses</option><option value="Order Received">Order Received</option><option value="Pending Doctor Approval">Waiting Approval</option><option value="Doctor Approved">Doctor Approved</option><option value="Courier Sent">Dispatched</option><option value="Patient Notified">Patient Notified</option><option value="Delivered">Delivered</option><option value="Delivery Issue">Delivery Issue</option><option value="Courier Returned">Courier Returned</option><option value="Delayed">Delayed</option>`;
         pm.classList.remove('hidden'); ps.classList.remove('hidden');
       } else {
-        sf.innerHTML = `<option value="All">Status: All</option><option value="Order Received">Order Received (New)</option><option value="Pending Doctor Approval">Pending Doctor Approval</option><option value="Doctor Approved">Doctor Approved</option><option value="Doctor Rejected">Doctor Rejected</option><option value="Courier Sent">Courier Sent</option><option value="Patient Notified">Patient Notified</option><option value="Delivered">Delivered</option><option value="Delivery Issue">Delivery Issue</option><option value="Payment Pending">Payment Pending</option><option value="Payment Received">Payment Received</option><option value="Courier Returned">Courier Returned</option><option value="Delayed">Delayed</option><option value="Cancelled">Cancelled</option>`;
+        sf.innerHTML = `<option value="All">Status: All</option><option value="Order Received">Order Received</option><option value="Pending Doctor Approval">Pending Doctor Approval</option><option value="Doctor Approved">Doctor Approved</option><option value="Doctor Rejected">Doctor Rejected</option><option value="Courier Sent">Courier Sent</option><option value="Patient Notified">Patient Notified</option><option value="Delivered">Delivered</option><option value="Delivery Issue">Delivery Issue</option><option value="Payment Pending">Payment Pending</option><option value="Payment Received">Payment Received</option><option value="Courier Returned">Courier Returned</option><option value="Delayed">Delayed</option><option value="Cancelled">Cancelled</option>`;
         pm.classList.remove('hidden'); ps.classList.remove('hidden');
       }
     }
 
-    function setCoordTab(statusVal) {
-      document.getElementById('statusFilter').value = statusVal;
-      currentPage = 1;
-      fetchOrders(true);
-    }
+    function setCoordTab(st) { document.getElementById('statusFilter').value = st; currentPage = 1; fetchOrders(true); }
 
-    async function initDashboard() {
+    // ULTRA-FAST SINGLE-CALL INIT + INSTANT CACHE RENDER
+    async function initDashboardFast() {
       document.getElementById('authScreen').classList.add('hidden');
       document.getElementById('appScreen').classList.remove('hidden');
       document.getElementById('roleTitle').innerText = `${session.name} (${session.role.toUpperCase()})`;
       configureRoleFilters(session.role);
 
-      // Strictly lock New Order & Pre-Order Link to Reception & Admin ONLY
       const canCreate = ['reception', 'admin'].includes(session.role);
       document.getElementById('toggleNewOrderBtn').classList.toggle('hidden', !canCreate);
       document.getElementById('preOrderLinkBtn').classList.toggle('hidden', !canCreate);
       document.getElementById('receptionView').classList.add('hidden');
       document.getElementById('adminPanelBtn').classList.toggle('hidden', session.role !== 'admin');
 
-      showLoader('Loading Dashboard...');
+      if (session.role === 'coordinator') {
+        document.getElementById('fromDate').value = ''; document.getElementById('toDate').value = '';
+      } else {
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('fromDate').value = today; document.getElementById('toDate').value = today;
+      }
+
+      // 1. Instant 0.1s Paint from Cache (if available)
       try {
-        const res = await apiCall('getInitData', {}, session.token);
+        const cached = JSON.parse(localStorage.getItem('nfCacheV23') || 'null');
+        if (cached && cached.role === session.role) applyOrdersResponse(cached.ordersData);
+        else showLoader('Loading Dashboard...');
+      } catch (e) { showLoader('Loading Dashboard...'); }
+
+      // 2. Single-Call Live Sync
+      try {
+        const res = await apiCall('getDashboardBundle', getFilterPayload(), session.token);
         if (res.authError) { hideLoader(); return logout(); }
         publicSettings = res.publicSettings || {};
-
         document.getElementById('fySelector').innerHTML = (res.archives || []).map(a =>
           `<option value="${esc(a.sheetName)}" class="text-slate-800">${esc(a.fy)}${a.isCurrent ? ' (Active)' : ' (Archive)'}</option>`
         ).join('');
-
         if (canCreate) {
           const sel = document.getElementById('receptionStaff');
           sel.innerHTML = '<option value="" disabled selected>Select Staff Name</option>' + (res.receptionStaff || []).map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
           sel.value = session.name;
         }
+        applyOrdersResponse(res.ordersData);
+        renderPendingAddresses(res.pendingAddressRequests || []);
+        localStorage.setItem('nfCacheV23', JSON.stringify({ role: session.role, ordersData: res.ordersData }));
 
-        // Coordinator sees ALL DATES by default so previous days' Approved/Rejected orders never vanish!
-        if (session.role === 'coordinator') {
-          document.getElementById('fromDate').value = '';
-          document.getElementById('toDate').value = '';
-        } else {
-          const today = new Date().toISOString().split('T')[0];
-          document.getElementById('fromDate').value = today;
-          document.getElementById('toDate').value = today;
-        }
-
-        await fetchOrders(false);
         clearInterval(autoSyncTimer);
         autoSyncTimer = setInterval(() => fetchOrders(false), 60000);
       } finally { hideLoader(); }
     }
 
-    function toggleReceptionForm() { document.getElementById('receptionView').classList.toggle('hidden'); }
+    function applyOrdersResponse(res) {
+      if (!res) return;
+      currentOrders = res.orders || []; totalPages = res.totalPages || 1; isArchiveView = !!res.isArchive;
+      document.getElementById('archiveIndicator').innerText = isArchiveView ? 'Archived Year (Read-Only)' : 'Active Financial Year • Live';
+      const st = res.stats || {};
+      document.getElementById('statTotal').innerText = st.total || 0;
+      document.getElementById('statProcessing').innerText = st.processing || 0;
+      document.getElementById('statShipped').innerText = st.shipped || 0;
+      document.getElementById('statVerify').innerText = st.verifyPending || 0;
+      document.getElementById('statRevPending').innerText = Math.round(st.revPending || 0);
+      document.getElementById('statRevReceived').innerText = Math.round(st.revReceived || 0);
+      renderOrderCards();
+      if (res.pendingAddressRequests) renderPendingAddresses(res.pendingAddressRequests);
+      const pBar = document.getElementById('paginationBar');
+      if (res.totalCount > 0) {
+        pBar.classList.remove('hidden');
+        document.getElementById('pageInfo').innerText = `Page ${res.page} of ${res.totalPages} (${res.totalCount} Orders)`;
+        document.getElementById('prevBtn').disabled = res.page <= 1; document.getElementById('nextBtn').disabled = res.page >= res.totalPages;
+      } else pBar.classList.add('hidden');
+    }
+
+    // RENDER PENDING ADDRESS REQUESTS FOR RECEPTION VERIFICATION
+    function renderPendingAddresses(list) {
+      pendingAddrList = list || [];
+      const sec = document.getElementById('pendingAddrSection');
+      if (!['reception', 'admin'].includes(session.role) || pendingAddrList.length === 0) { sec.classList.add('hidden'); return; }
+      sec.classList.remove('hidden');
+      document.getElementById('pendingAddrCount').innerText = pendingAddrList.length;
+      document.getElementById('pendingAddrList').innerHTML = pendingAddrList.map(r => {
+        const isReady = r.status === 'Address Submitted';
+        return `
+        <div class="p-3 rounded-2xl border-2 ${isReady ? 'bg-emerald-50/70 border-emerald-300' : 'bg-slate-50 border-slate-200'} text-xs">
+          <div class="flex justify-between items-center mb-1">
+            <span class="font-extrabold text-slate-700">${esc(r.patientName)} (${esc(r.nfNumber)})</span>
+            <span class="text-[9px] font-extrabold px-2 py-0.5 rounded-full ${isReady ? 'bg-emerald-600 text-white' : 'bg-amber-200 text-amber-900'}">${esc(r.status)}</span>
+          </div>
+          <div class="font-bold text-slate-500">Mob: ${esc(r.mobile)}${r.alternateMobile ? ' | Alt: ' + esc(r.alternateMobile) : ''}</div>
+          ${r.address ? `<div class="mt-1 text-slate-700 font-semibold bg-white p-2 rounded-xl border">${esc(r.address)}</div>` : '<div class="mt-1 text-slate-400 italic">Waiting for patient to submit address...</div>'}
+          ${isReady ? `<button onclick="approveAddressToOrder('${esc(r.reqId)}')" class="mt-2 w-full bg-emerald-600 text-white py-2 rounded-xl font-extrabold shadow hover:bg-emerald-700"><i class="fa-solid fa-check-double mr-1"></i> Verify, Edit & Create Order</button>` : ''}
+        </div>`;
+      }).join('');
+    }
+
+    function openFreshOrderForm() {
+      document.getElementById('newOrderForm').reset();
+      document.getElementById('addressReqId').value = '';
+      document.getElementById('orderFormTitle').innerHTML = '<i class="fa-solid fa-user-plus theme-text mr-1"></i> Create New Order';
+      document.getElementById('receptionStaff').value = session.name;
+      document.getElementById('receptionView').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function approveAddressToOrder(reqId) {
+      const r = pendingAddrList.find(x => x.reqId === reqId); if (!r) return;
+      document.getElementById('addressReqId').value = r.reqId;
+      document.getElementById('nfNumber').value = r.nfNumber;
+      document.getElementById('patientName').value = r.patientName;
+      document.getElementById('mobile').value = r.mobile;
+      document.getElementById('altMobile').value = r.alternateMobile;
+      document.getElementById('address').value = r.address;
+      document.getElementById('receptionStaff').value = session.name;
+      document.getElementById('orderFormTitle').innerHTML = `<i class="fa-solid fa-check-double text-emerald-600 mr-1"></i> Verify & Approve Address (${esc(r.reqId)})`;
+      document.getElementById('receptionView').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
     function changeFinancialYear() { currentPage = 1; clearBulkSelection(); fetchOrders(true); }
     function handleMonthFilter() {
       const mVal = document.getElementById('monthFilter').value;
-      if (mVal) {
-        const d = new Date(mVal + '-01'), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().split('T')[0];
-        document.getElementById('fromDate').value = mVal + '-01'; document.getElementById('toDate').value = last;
-      }
+      if (mVal) { const d = new Date(mVal + '-01'), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).toISOString().split('T')[0]; document.getElementById('fromDate').value = mVal + '-01'; document.getElementById('toDate').value = last; }
       currentPage = 1; fetchOrders(true);
     }
     function clearAllFilters() {
-      document.getElementById('globalSearch').value = ''; document.getElementById('fromDate').value = '';
-      document.getElementById('toDate').value = ''; document.getElementById('monthFilter').value = '';
-      document.getElementById('statusFilter').selectedIndex = 0;
+      document.getElementById('globalSearch').value = ''; document.getElementById('fromDate').value = ''; document.getElementById('toDate').value = '';
+      document.getElementById('monthFilter').value = ''; document.getElementById('statusFilter').selectedIndex = 0;
       document.getElementById('payModeFilter').value = 'All'; document.getElementById('payStatusFilter').value = 'All';
       currentPage = 1; fetchOrders(true);
     }
@@ -430,44 +444,21 @@
     }
 
     async function fetchOrders(showLd = true) {
-      if (showLd) showLoader('Syncing Orders...');
+      if (showLd) showLoader('Syncing...');
       try {
         const res = await apiCall('getOrders', getFilterPayload(), session.token);
         if (res.authError) return logout();
-        currentOrders = res.orders || []; totalPages = res.totalPages || 1; isArchiveView = !!res.isArchive;
-        document.getElementById('archiveIndicator').innerText = isArchiveView ? 'Archived Year (Read-Only)' : 'Active Financial Year • Live';
-
-        const st = res.stats || {};
-        document.getElementById('statTotal').innerText = st.total || 0;
-        document.getElementById('statProcessing').innerText = st.processing || 0;
-        document.getElementById('statShipped').innerText = st.shipped || 0;
-        document.getElementById('statVerify').innerText = st.verifyPending || 0;
-        document.getElementById('statRevPending').innerText = Math.round(st.revPending || 0);
-        document.getElementById('statRevReceived').innerText = Math.round(st.revReceived || 0);
-
-        renderOrderCards();
-        const pBar = document.getElementById('paginationBar');
-        if (res.totalCount > 0) {
-          pBar.classList.remove('hidden');
-          document.getElementById('pageInfo').innerText = `Page ${res.page} of ${res.totalPages} (${res.totalCount} Orders)`;
-          document.getElementById('prevBtn').disabled = res.page <= 1;
-          document.getElementById('nextBtn').disabled = res.page >= res.totalPages;
-        } else pBar.classList.add('hidden');
+        applyOrdersResponse(res);
       } finally { if (showLd) hideLoader(); }
     }
-
     function changePage(d) { currentPage = Math.max(1, Math.min(totalPages, currentPage + d)); fetchOrders(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 
     function renderOrderCards() {
       const container = document.getElementById('ordersContainer');
-      if (currentOrders.length === 0) {
-        container.innerHTML = '<div class="col-span-full text-center p-12 bg-white rounded-3xl text-slate-400 font-bold border-2 border-dashed">No orders matching filters.</div>';
-        return;
-      }
+      if (currentOrders.length === 0) { container.innerHTML = '<div class="col-span-full text-center p-12 bg-white rounded-3xl text-slate-400 font-bold border-2 border-dashed">No orders matching filters.</div>'; return; }
       container.innerHTML = currentOrders.map(o => {
         const oid = o['Order ID'], status = o['Status'], pType = (o['Payment Type'] || 'COD').toUpperCase(), pStat = o['Payment Status'] || 'Pending';
-        const med = parseFloat(o['Med Bill Amount']) || 0, cour = parseFloat(o['Courier Amount']) || 0, total = med + cour;
-        const sColor = getStatusColor(status);
+        const med = parseFloat(o['Med Bill Amount']) || 0, cour = parseFloat(o['Courier Amount']) || 0, total = med + cour, sColor = getStatusColor(status);
 
         let checkboxHtml = '';
         if (!isArchiveView && ['accounts', 'admin'].includes(session.role) && pStat === 'Pending' && ['Courier Sent', 'Patient Notified', 'Delivered'].includes(status)) {
@@ -480,24 +471,16 @@
           if (['reception', 'admin'].includes(session.role) && !['Courier Sent', 'Patient Notified', 'Delivered', 'Cancelled'].includes(status)) {
             actions += `<button onclick="sendAddressLink('${esc(oid)}')" class="flex-1 bg-sky-600 text-white py-2 rounded-xl text-xs font-extrabold shadow"><i class="fa-solid fa-location-dot"></i> Address Link</button>`;
           }
-          if (['pharmacy', 'admin', 'reception'].includes(session.role) && !['Courier Sent', 'Patient Notified', 'Delivered', 'Cancelled', 'Courier Returned', 'Doctor Rejected'].includes(status) && pStat !== 'Received') {
+          // UPI LINK RESTRICTED TO PHARMACY & ADMIN ONLY (HIDDEN FOR RECEPTION)
+          if (['pharmacy', 'admin'].includes(session.role) && !['Courier Sent', 'Patient Notified', 'Delivered', 'Cancelled', 'Courier Returned', 'Doctor Rejected'].includes(status) && pStat !== 'Received') {
             actions += `<button onclick="openActionModal('SendPaymentLink','${esc(oid)}')" class="flex-1 bg-purple-600 text-white py-2 rounded-xl text-xs font-extrabold shadow"><i class="fa-solid fa-qrcode"></i> UPI Link</button>`;
           }
           if (['pharmacy', 'admin'].includes(session.role)) {
-            if (['Order Received', 'Doctor Approved', 'Delayed'].includes(status)) {
-              actions += `<button onclick="openActionModal('Dispatch','${esc(oid)}')" class="flex-1 bg-emerald-600 text-white py-2 rounded-xl text-xs font-extrabold shadow"><i class="fa-solid fa-truck-fast"></i> Dispatch</button>`;
-            }
-            if (status === 'Order Received') {
-              actions += `<button onclick="openActionModal('RequestApproval','${esc(oid)}')" class="flex-1 bg-orange-500 text-white py-2 rounded-xl text-xs font-extrabold shadow"><i class="fa-solid fa-user-doctor"></i> Apprv</button>`;
-            }
-            if (!['Courier Sent', 'Patient Notified', 'Delivered', 'Cancelled', 'Courier Returned', 'Doctor Rejected', 'Delayed'].includes(status)) {
-              actions += `<button onclick="openActionModal('Delay','${esc(oid)}')" class="bg-rose-100 text-rose-600 px-3 py-2 rounded-xl text-xs font-extrabold"><i class="fa-solid fa-clock"></i></button>`;
-            }
-            if (['Courier Sent', 'Patient Notified', 'Delivery Issue'].includes(status) && pStat !== 'Received') {
-              actions += `<button onclick="openActionModal('CourierReturn','${esc(oid)}')" class="w-full bg-rose-500 text-white py-2 rounded-xl text-xs font-extrabold shadow"><i class="fa-solid fa-rotate-left"></i> Mark Return</button>`;
-            }
+            if (['Order Received', 'Doctor Approved', 'Delayed'].includes(status)) actions += `<button onclick="openActionModal('Dispatch','${esc(oid)}')" class="flex-1 bg-emerald-600 text-white py-2 rounded-xl text-xs font-extrabold shadow"><i class="fa-solid fa-truck-fast"></i> Dispatch</button>`;
+            if (status === 'Order Received') actions += `<button onclick="openActionModal('RequestApproval','${esc(oid)}')" class="flex-1 bg-orange-500 text-white py-2 rounded-xl text-xs font-extrabold shadow"><i class="fa-solid fa-user-doctor"></i> Apprv</button>`;
+            if (!['Courier Sent', 'Patient Notified', 'Delivered', 'Cancelled', 'Courier Returned', 'Doctor Rejected', 'Delayed'].includes(status)) actions += `<button onclick="openActionModal('Delay','${esc(oid)}')" class="bg-rose-100 text-rose-600 px-3 py-2 rounded-xl text-xs font-extrabold"><i class="fa-solid fa-clock"></i></button>`;
+            if (['Courier Sent', 'Patient Notified', 'Delivery Issue'].includes(status) && pStat !== 'Received') actions += `<button onclick="openActionModal('CourierReturn','${esc(oid)}')" class="w-full bg-rose-500 text-white py-2 rounded-xl text-xs font-extrabold shadow"><i class="fa-solid fa-rotate-left"></i> Mark Return</button>`;
           }
-          // Reception, Pharmacy & Admin can manually Mark Delivered after checking with patient/courier
           if (['reception', 'pharmacy', 'admin'].includes(session.role) && ['Courier Sent', 'Patient Notified', 'Delivery Issue'].includes(status)) {
             actions += `<button onclick="openActionModal('MarkDelivered','${esc(oid)}')" class="w-full bg-teal-600 text-white py-2 rounded-xl text-xs font-extrabold shadow"><i class="fa-solid fa-box-open"></i> Mark Delivered</button>`;
           }
@@ -505,7 +488,7 @@
             actions += `<button onclick="openActionModal('ApproveDoc','${esc(oid)}')" class="flex-1 theme-bg text-white py-2 rounded-xl text-xs font-extrabold shadow"><i class="fa-solid fa-check"></i> Approve</button>
                         <button onclick="openActionModal('RejectDoc','${esc(oid)}')" class="flex-1 bg-rose-500 text-white py-2 rounded-xl text-xs font-extrabold shadow"><i class="fa-solid fa-xmark"></i> Reject</button>`;
           }
-          // Reception, Accounts, Pharmacy & Admin can Verify UPI!
+          // RECEPTION CAN APPROVE / VERIFY UPI PAYMENT
           if (['reception', 'accounts', 'pharmacy', 'admin'].includes(session.role) && pStat === 'Verification Pending') {
             actions += `<button onclick="verifyUpiModal('${esc(oid)}')" class="w-full bg-emerald-600 text-white py-2 rounded-xl text-xs font-extrabold shadow animate-pulse"><i class="fa-solid fa-check-double"></i> Verify UPI & Mark Paid</button>`;
           }
@@ -519,14 +502,11 @@
 
         return `
         <div class="bg-white p-4 rounded-3xl shadow-md hover:shadow-lg transition border border-slate-100 relative overflow-hidden flex items-start">
-          <div class="absolute top-0 left-0 w-1.5 h-full ${sColor.bLine}"></div>
-          ${checkboxHtml}
+          <div class="absolute top-0 left-0 w-1.5 h-full ${sColor.bLine}"></div>${checkboxHtml}
           <div class="flex-1 min-w-0 pl-2">
             <div class="flex justify-between items-start gap-2">
               <div class="min-w-0">
-                <div class="flex flex-wrap items-center">
-                  <span class="text-[10px] font-extrabold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">${esc(oid)}</span>${pBadge}${fbBadge}
-                </div>
+                <div class="flex flex-wrap items-center"><span class="text-[10px] font-extrabold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">${esc(oid)}</span>${pBadge}${fbBadge}</div>
                 <h3 class="font-extrabold text-base text-slate-800 truncate mt-1">${esc(o['Patient Name'])}</h3>
                 <div class="text-[11px] font-bold text-slate-400">NF: ${esc(o['NF Number'] || '-')} • ${esc(o['Filter Date'])}</div>
               </div>
@@ -535,180 +515,102 @@
                 ${o['Days of Meds'] ? `<span class="mt-1 text-[10px] bg-teal-50 theme-text font-extrabold px-2 py-0.5 rounded-full border border-teal-200">${esc(o['Days of Meds'])} Days</span>` : ''}
               </div>
             </div>
-
             <div class="mt-2.5 bg-teal-50/60 border border-teal-200 p-2.5 rounded-2xl relative text-xs font-bold">
               <div class="text-slate-700 pr-14"><i class="fa-solid fa-location-dot text-rose-400 mr-1"></i>${esc(o['Address'])}</div>
-              <div class="text-slate-600 mt-1"><i class="fa-solid fa-phone theme-text mr-1"></i>${esc(o['Mobile'])}${o['Alternate Mobile'] ? ` / <span class="text-slate-500">Alt: ${esc(o['Alternate Mobile'])}</span>` : ''}</div>
-              ${['pharmacy', 'admin'].includes(session.role) ? `<button onclick="printA5Label('${esc(oid)}')" class="absolute top-2 right-2 bg-white text-slate-800 border px-2.5 py-1 rounded-xl shadow-sm text-[11px] font-extrabold hover:bg-slate-50"><i class="fa-solid fa-print"></i> A5</button>` : ''}
+              <div class="text-slate-600 mt-1"><i class="fa-solid fa-phone theme-text mr-1"></i>${esc(o['Mobile'])}${o['Alternate Mobile'] ? ` / Alt: ${esc(o['Alternate Mobile'])}` : ''}</div>
+              ${['pharmacy', 'admin'].includes(session.role) ? `<button onclick="printA5Label('${esc(oid)}')" class="absolute top-2 right-2 bg-white text-slate-800 border px-2.5 py-1 rounded-xl shadow-sm text-[11px] font-extrabold"><i class="fa-solid fa-print"></i> A5</button>` : ''}
             </div>
-
-            ${total > 0 ? `
-            <div class="mt-2 bg-emerald-50 border border-emerald-200 p-2.5 rounded-2xl text-xs font-bold text-emerald-900">
-              <div class="flex justify-between"><span>Med: ₹${med} | Cour: ₹${cour}</span><span class="font-extrabold">Total: ₹${total}</span></div>
-              <div class="flex justify-between mt-1 pt-1 border-t border-emerald-200 text-[11px]">
-                <span>Payment: <b>${esc(pStat)}</b></span>
-                <span>${o['Transaction ID'] ? 'UTR: ' + esc(o['Transaction ID']) : (o['Cheque No'] ? 'Ref: ' + esc(o['Cheque No']) : '')}</span>
-              </div>
-              ${o['Payment Proof URL'] ? `<a href="${esc(o['Payment Proof URL'])}" target="_blank" class="inline-block mt-1 text-[11px] text-purple-700 underline"><i class="fa-solid fa-image"></i> Payment Proof</a>` : ''}
-            </div>` : ''}
-
+            ${total > 0 ? `<div class="mt-2 bg-emerald-50 border border-emerald-200 p-2.5 rounded-2xl text-xs font-bold text-emerald-900"><div class="flex justify-between"><span>Med: ₹${med} | Cour: ₹${cour}</span><span class="font-extrabold">Total: ₹${total}</span></div><div class="flex justify-between mt-1 pt-1 border-t border-emerald-200 text-[11px]"><span>Payment: <b>${esc(pStat)}</b></span><span>${o['Transaction ID'] ? 'UTR: ' + esc(o['Transaction ID']) : (o['Cheque No'] ? 'Ref: ' + esc(o['Cheque No']) : '')}</span></div>${o['Payment Proof URL'] ? `<a href="${esc(o['Payment Proof URL'])}" target="_blank" class="inline-block mt-1 text-[11px] text-purple-700 underline">View Proof</a>` : ''}</div>` : ''}
             <div class="mt-2 space-y-1 text-[11px] font-bold">
               ${o['Doc Choice Bill No'] ? `<div class="text-slate-700 bg-slate-100 px-2.5 py-1 rounded-xl">Bill No: ${esc(o['Doc Choice Bill No'])}</div>` : ''}
               ${o['Courier Name'] ? `<div class="text-sky-700">🚚 ${esc(o['Courier Name'])} (${esc(o['Tracking No'])})</div>` : ''}
               ${o['Reception Remarks'] ? `<div class="text-slate-600 bg-slate-50 px-2.5 py-1 rounded-xl">Note: ${esc(o['Reception Remarks'])}</div>` : ''}
               ${o['Action Remarks'] ? `<div class="text-rose-600 bg-rose-50 px-2.5 py-1 rounded-xl">Action: ${esc(o['Action Remarks'])}</div>` : ''}
             </div>
-
             <div class="flex gap-1.5 mt-2">
-              ${o['Prescription URL'] ? `<a href="${esc(o['Prescription URL'])}" target="_blank" class="flex-1 bg-slate-50 text-center py-1.5 rounded-xl text-[11px] font-bold text-slate-700 border"><i class="fa-solid fa-file-prescription text-sky-500"></i> Rx</a>` : ''}
-              ${o['Doc Approval URL'] ? `<a href="${esc(o['Doc Approval URL'])}" target="_blank" class="flex-1 bg-slate-50 text-center py-1.5 rounded-xl text-[11px] font-bold text-slate-700 border"><i class="fa-solid fa-stethoscope text-emerald-500"></i> Doc Rx</a>` : ''}
-              <button onclick="openTimeline('${esc(oid)}')" class="flex-1 bg-slate-50 text-center py-1.5 rounded-xl text-[11px] font-bold text-slate-700 border hover:bg-slate-100"><i class="fa-solid fa-clock-rotate-left theme-text"></i> History</button>
+              ${o['Prescription URL'] ? `<a href="${esc(o['Prescription URL'])}" target="_blank" class="flex-1 bg-slate-50 text-center py-1.5 rounded-xl text-[11px] font-bold text-slate-700 border">Rx</a>` : ''}
+              ${o['Doc Approval URL'] ? `<a href="${esc(o['Doc Approval URL'])}" target="_blank" class="flex-1 bg-slate-50 text-center py-1.5 rounded-xl text-[11px] font-bold text-slate-700 border">Doc Rx</a>` : ''}
+              <button onclick="openTimeline('${esc(oid)}')" class="flex-1 bg-slate-50 text-center py-1.5 rounded-xl text-[11px] font-bold text-slate-700 border"><i class="fa-solid fa-clock-rotate-left theme-text"></i> History</button>
             </div>
-
             ${actions ? `<div class="flex flex-wrap gap-1.5 mt-2.5 pt-2.5 border-t">${actions}</div>` : ''}
-
             <div class="text-[9px] font-bold text-slate-400 mt-2 pt-1.5 border-t grid grid-cols-2 gap-1">
-              ${o['Created By'] ? `<div>CRT: ${esc(o['Created By'])}</div>` : ''}
-              ${o['Approved By'] ? `<div>APR: ${esc(o['Approved By'])}</div>` : ''}
-              ${o['Dispatched By'] ? `<div>DSP: ${esc(o['Dispatched By'])}</div>` : ''}
-              ${o['Payment Verified By'] ? `<div>PAY: ${esc(o['Payment Verified By'])}</div>` : ''}
+              ${o['Created By'] ? `<div>CRT: ${esc(o['Created By'])}</div>` : ''}${o['Approved By'] ? `<div>APR: ${esc(o['Approved By'])}</div>` : ''}
+              ${o['Dispatched By'] ? `<div>DSP: ${esc(o['Dispatched By'])}</div>` : ''}${o['Payment Verified By'] ? `<div>PAY: ${esc(o['Payment Verified By'])}</div>` : ''}
             </div>
           </div>
         </div>`;
       }).join('');
     }
 
-    // --- PRE-ORDER ADDRESS LINK MODAL (RECEPTION) ---
+    // PRE-ORDER ADDRESS REQUEST MODAL (NAME, NF, MOBILE MANDATORY)
     function openPreOrderModal() {
-      document.getElementById('modalActionType').value = 'PreOrderLink';
-      document.getElementById('modalTitle').innerText = 'Send Pre-Order Address Link';
+      document.getElementById('modalActionType').value = 'AddressRequest';
+      document.getElementById('modalTitle').innerText = 'Request Patient Delivery Address';
       document.getElementById('modalContent').innerHTML = `
-        <p class="text-xs font-bold text-slate-500">Send a short GPS address & order link to patient WhatsApp before creating an order.</p>
-        <input type="tel" id="poMobile" placeholder="Patient WhatsApp Mobile (10 digits) *" class="w-full border-2 p-3 rounded-xl font-bold text-sm" required>
-        <input type="text" id="poNf" placeholder="NF Number (Optional)" class="w-full border-2 p-3 rounded-xl font-bold uppercase text-sm">
-        <input type="text" id="poName" placeholder="Patient Name (Optional)" class="w-full border-2 p-3 rounded-xl font-bold text-sm">`;
-      const b = document.getElementById('modalSubmitBtn'); b.innerText = 'Send Short Link via WhatsApp Bot'; b.className = 'w-full bg-sky-600 text-white py-3.5 rounded-2xl font-extrabold mt-5 shadow-lg';
+        <p class="text-xs font-bold text-slate-500">Patient will receive a link to enter ONLY their GPS Address & Alternate Number. You can verify & approve before creating the order.</p>
+        <input type="text" id="reqName" placeholder="Patient Full Name *" class="w-full border-2 p-3 rounded-xl font-bold text-sm" required>
+        <input type="text" id="reqNf" placeholder="NF Number *" class="w-full border-2 p-3 rounded-xl font-bold uppercase text-sm" required>
+        <input type="tel" id="reqMobile" placeholder="WhatsApp Mobile (10 digits) *" pattern="[0-9]{10,12}" class="w-full border-2 p-3 rounded-xl font-bold text-sm" required>`;
+      const b = document.getElementById('modalSubmitBtn'); b.innerText = 'Send Address Request via WhatsApp'; b.className = 'w-full bg-sky-600 text-white py-3.5 rounded-2xl font-extrabold mt-5 shadow-lg';
       document.getElementById('actionModal').classList.remove('hidden');
     }
 
     async function sendAddressLink(oid) {
-      showLoader('Queueing Short GPS Link...');
-      try { const res = await apiCall('updateOrder', { orderId: oid, actionType: 'SendAddressLink' }, session.token); Swal.fire(res.success ? 'Sent!' : 'Error', res.message, res.success ? 'success' : 'error'); }
-      finally { hideLoader(); }
+      showLoader('Sending Link...'); try { const r = await apiCall('updateOrder', { orderId: oid, actionType: 'SendAddressLink' }, session.token); Swal.fire(r.success ? 'Sent!' : 'Error', r.message, r.success ? 'success' : 'error'); } finally { hideLoader(); }
     }
 
-    // --- CAMERA BARCODE SCANNER FOR COURIER AWB ---
     function startAwbScanner() {
-      const box = document.getElementById('qrReaderBox');
-      box.classList.remove('hidden');
-      stopScanner();
+      const box = document.getElementById('qrReaderBox'); box.classList.remove('hidden'); stopScanner();
       html5Qr = new Html5Qrcode('qrReaderBox');
-      html5Qr.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 240, height: 120 } },
-        (decodedText) => {
-          document.getElementById('aTrk').value = decodedText.trim().toUpperCase();
-          Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'AWB Scanned: ' + decodedText, showConfirmButton: false, timer: 1500 });
-          stopScanner();
-        }, () => {}
-      ).catch(() => { box.classList.add('hidden'); Swal.fire('Camera Error', 'Allow camera permission or use USB barcode scanner.', 'warning'); });
+      html5Qr.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 240, height: 120 } }, (txt) => { document.getElementById('aTrk').value = txt.trim().toUpperCase(); stopScanner(); }, () => {}).catch(() => { box.classList.add('hidden'); });
     }
-    function stopScanner() {
-      if (html5Qr) { html5Qr.stop().then(() => { html5Qr.clear(); html5Qr = null; }).catch(() => { html5Qr = null; }); }
-      document.getElementById('qrReaderBox').classList.add('hidden');
-    }
-
+    function stopScanner() { if (html5Qr) { html5Qr.stop().then(() => { html5Qr.clear(); html5Qr = null; }).catch(() => { html5Qr = null; }); } document.getElementById('qrReaderBox').classList.add('hidden'); }
     function toggleBulkOrder(oid, paise, chk) { if (chk) selectedBulkMap[oid] = paise; else delete selectedBulkMap[oid]; updateBulkBar(); }
     function clearBulkSelection() { selectedBulkMap = {}; updateBulkBar(); renderOrderCards(); }
     function updateBulkBar() {
       const ids = Object.keys(selectedBulkMap), bar = document.getElementById('accountsBulkBar');
-      if (ids.length > 0) {
-        document.getElementById('selCount').innerText = ids.length;
-        document.getElementById('selTotal').innerText = (ids.reduce((s, id) => s + selectedBulkMap[id], 0) / 100).toFixed(2);
-        bar.classList.remove('hidden');
-      } else bar.classList.add('hidden');
+      if (ids.length > 0) { document.getElementById('selCount').innerText = ids.length; document.getElementById('selTotal').innerText = (ids.reduce((s, id) => s + selectedBulkMap[id], 0) / 100).toFixed(2); bar.classList.remove('hidden'); } else bar.classList.add('hidden');
     }
-
     function openBulkPaymentModal() {
       const ids = Object.keys(selectedBulkMap), expected = (ids.reduce((s, id) => s + selectedBulkMap[id], 0) / 100).toFixed(2);
-      document.getElementById('modalActionType').value = 'BulkPayment';
-      document.getElementById('modalTitle').innerText = 'Bulk COD Payment';
-      document.getElementById('modalContent').innerHTML = `
-        <div class="bg-purple-50 border border-purple-200 p-3 rounded-2xl"><div class="text-xs font-bold text-purple-600">${ids.length} Orders • Expected</div><div class="text-2xl font-extrabold">₹${expected}</div></div>
-        <input type="text" id="aCheque" placeholder="Cheque / Ref No *" class="w-full border-2 p-3 rounded-xl font-bold" required>
-        <input type="number" step="0.01" id="aReceivedAmt" value="${expected}" class="w-full border-2 p-3 rounded-xl font-bold text-purple-700" required>`;
-      const b = document.getElementById('modalSubmitBtn'); b.innerText = 'Confirm & Mark Paid'; b.className = 'w-full bg-purple-600 text-white py-3.5 rounded-2xl font-extrabold mt-5';
+      document.getElementById('modalActionType').value = 'BulkPayment'; document.getElementById('modalTitle').innerText = 'Bulk COD Payment';
+      document.getElementById('modalContent').innerHTML = `<div class="bg-purple-50 p-3 rounded-2xl"><div class="text-xs font-bold text-purple-600">${ids.length} Orders • Expected</div><div class="text-2xl font-extrabold">₹${expected}</div></div><input type="text" id="aCheque" placeholder="Cheque / Ref No *" class="w-full border-2 p-3 rounded-xl font-bold" required><input type="number" step="0.01" id="aReceivedAmt" value="${expected}" class="w-full border-2 p-3 rounded-xl font-bold text-purple-700" required>`;
+      const b = document.getElementById('modalSubmitBtn'); b.innerText = 'Confirm Paid'; b.className = 'w-full bg-purple-600 text-white py-3.5 rounded-2xl font-extrabold mt-5';
       document.getElementById('actionModal').classList.remove('hidden');
     }
-
     function verifyUpiModal(oid) {
       const o = currentOrders.find(x => x['Order ID'] === oid);
-      document.getElementById('modalOrderId').value = oid; document.getElementById('modalActionType').value = 'VerifyUPI';
-      document.getElementById('modalTitle').innerText = 'Verify Prepaid UPI';
-      document.getElementById('modalContent').innerHTML = `
-        <div class="bg-emerald-50 p-3 rounded-2xl text-xs font-bold">Order: <b>${esc(oid)}</b> • Total: <b>₹${((parseFloat(o['Med Bill Amount'])||0)+(parseFloat(o['Courier Amount'])||0)).toFixed(2)}</b></div>
-        <input type="text" id="aVerifyTxn" value="${esc(o['Transaction ID'] || '')}" placeholder="UTR / Txn ID *" class="w-full border-2 p-3 rounded-xl font-bold uppercase" required>`;
+      document.getElementById('modalOrderId').value = oid; document.getElementById('modalActionType').value = 'VerifyUPI'; document.getElementById('modalTitle').innerText = 'Verify Prepaid UPI';
+      document.getElementById('modalContent').innerHTML = `<div class="bg-emerald-50 p-3 rounded-2xl text-xs font-bold">Order: <b>${esc(oid)}</b> • Total: <b>₹${((parseFloat(o['Med Bill Amount'])||0)+(parseFloat(o['Courier Amount'])||0)).toFixed(2)}</b></div><input type="text" id="aVerifyTxn" value="${esc(o['Transaction ID'] || '')}" placeholder="UTR / Txn ID *" class="w-full border-2 p-3 rounded-xl font-bold uppercase" required>`;
       const b = document.getElementById('modalSubmitBtn'); b.innerText = 'Confirm Paid'; b.className = 'w-full bg-emerald-600 text-white py-3.5 rounded-2xl font-extrabold mt-5';
       document.getElementById('actionModal').classList.remove('hidden');
     }
-
-    function handleDispatchPayModeChange(wasPrepaidPaid) {
-      const val = document.getElementById('aPayType').value;
-      document.getElementById('aTxnId').classList.toggle('hidden', val !== 'PREPAID');
-      const rBox = document.getElementById('prepaidOverrideBox');
-      if (rBox) rBox.classList.toggle('hidden', !(wasPrepaidPaid && val === 'COD'));
-    }
-
+    function handleDispatchPayModeChange(w) { const v = document.getElementById('aPayType').value; document.getElementById('aTxnId').classList.toggle('hidden', v !== 'PREPAID'); const rb = document.getElementById('prepaidOverrideBox'); if (rb) rb.classList.toggle('hidden', !(w && v === 'COD')); }
     function openActionModal(type, oid) {
-      stopScanner();
-      const o = currentOrders.find(x => x['Order ID'] === oid) || {};
+      stopScanner(); const o = currentOrders.find(x => x['Order ID'] === oid) || {};
       document.getElementById('modalOrderId').value = oid; document.getElementById('modalActionType').value = type;
       const c = document.getElementById('modalContent'), b = document.getElementById('modalSubmitBtn');
-
       if (type === 'SendPaymentLink') {
         document.getElementById('modalTitle').innerText = 'Send Payment Link';
-        c.innerHTML = `<div class="grid grid-cols-2 gap-2"><input type="number" step="0.01" id="aMedBill" value="${o['Med Bill Amount']||''}" placeholder="Medicine Bill (₹)" class="border-2 p-2.5 rounded-xl font-bold" required><input type="number" step="0.01" id="aCourBill" value="${o['Courier Amount']||''}" placeholder="Courier Bill (₹)" class="border-2 p-2.5 rounded-xl font-bold" required></div>
-          <input type="text" id="aDocBillNo" value="${esc(o['Doc Choice Bill No']||'')}" placeholder="Doc Choice Bill No (Optional)" class="w-full border-2 p-2.5 rounded-xl font-bold">`;
-        b.innerText = 'Send Short Payment Link'; b.className = 'w-full bg-purple-600 text-white py-3.5 rounded-2xl font-extrabold mt-5';
+        c.innerHTML = `<div class="grid grid-cols-2 gap-2"><input type="number" step="0.01" id="aMedBill" value="${o['Med Bill Amount']||''}" placeholder="Medicine Bill" class="border-2 p-2.5 rounded-xl font-bold" required><input type="number" step="0.01" id="aCourBill" value="${o['Courier Amount']||''}" placeholder="Courier Bill" class="border-2 p-2.5 rounded-xl font-bold" required></div><input type="text" id="aDocBillNo" value="${esc(o['Doc Choice Bill No']||'')}" placeholder="Doc Bill No" class="w-full border-2 p-2.5 rounded-xl font-bold">`;
+        b.innerText = 'Send Payment Link'; b.className = 'w-full bg-purple-600 text-white py-3.5 rounded-2xl font-extrabold mt-5';
       } else if (type === 'Dispatch') {
-        const pType = (o['Payment Type'] || 'COD').toUpperCase(), wasPrepaidPaid = (pType === 'PREPAID' && o['Payment Status'] === 'Received');
-        const opts = '<option value="" disabled selected>Select Courier Partner</option>' + Object.keys(COURIER_MASTER).map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+        const pType = (o['Payment Type'] || 'COD').toUpperCase(), w = (pType === 'PREPAID' && o['Payment Status'] === 'Received');
+        const opts = '<option value="" disabled selected>Select Courier</option>' + Object.keys(COURIER_MASTER).map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
         document.getElementById('modalTitle').innerText = 'Dispatch ' + oid;
-        c.innerHTML = `
-          <div class="grid grid-cols-2 gap-2"><input type="number" step="0.01" id="aMedBill" value="${o['Med Bill Amount']||''}" placeholder="Medicine Bill (₹)" class="border-2 p-2.5 rounded-xl font-bold" required><input type="number" step="0.01" id="aCourBill" value="${o['Courier Amount']||''}" placeholder="Courier Bill (₹)" class="border-2 p-2.5 rounded-xl font-bold" required></div>
-          <input type="text" id="aDocBillNo" value="${esc(o['Doc Choice Bill No']||'')}" placeholder="Doc Choice Bill No" class="w-full border-2 p-2.5 rounded-xl font-bold">
-          <select id="aCour" class="w-full border-2 p-2.5 rounded-xl font-bold" required>${opts}</select>
-          <div class="flex gap-2">
-            <input type="text" id="aTrk" placeholder="Scan or Type AWB *" class="flex-1 border-2 p-2.5 rounded-xl font-bold uppercase" required>
-            <button type="button" onclick="startAwbScanner()" class="bg-slate-800 text-white px-3.5 rounded-xl font-extrabold text-xs" title="Scan Barcode"><i class="fa-solid fa-barcode text-base"></i></button>
-          </div>
-          <div class="bg-sky-50 p-3 rounded-2xl border border-sky-200 space-y-2">
-            <label class="text-[11px] font-extrabold text-sky-700 uppercase block">${wasPrepaidPaid ? '🔒 Already Paid (PREPAID)' : 'Payment Mode'}</label>
-            <select id="aPayType" onchange="handleDispatchPayModeChange(${wasPrepaidPaid})" class="w-full border-2 p-2 rounded-xl font-bold">
-              <option value="COD" ${pType==='COD'?'selected':''}>COD (Collect Cash)</option>
-              <option value="PREPAID" ${pType==='PREPAID'?'selected':''}>PREPAID (Paid)</option>
-            </select>
-            <input type="text" id="aTxnId" value="${esc(o['Transaction ID']||'')}" placeholder="Transaction / UTR ID" class="w-full border-2 p-2 rounded-xl font-bold uppercase ${pType==='PREPAID'?'':'hidden'}">
-            <div id="prepaidOverrideBox" class="hidden bg-rose-50 border border-rose-300 p-2 rounded-xl">
-              <label class="text-[10px] font-extrabold text-rose-700 uppercase">Mandatory Reason for Changing Paid Prepaid -> COD *</label>
-              <textarea id="aPayChangeReason" rows="2" class="w-full border p-2 rounded-lg text-xs font-bold mt-1"></textarea>
-            </div>
-          </div>`;
-        b.innerText = 'Dispatch & Auto-Notify'; b.className = 'w-full bg-emerald-600 text-white py-3.5 rounded-2xl font-extrabold mt-5';
+        c.innerHTML = `<div class="grid grid-cols-2 gap-2"><input type="number" step="0.01" id="aMedBill" value="${o['Med Bill Amount']||''}" placeholder="Med Bill" class="border-2 p-2.5 rounded-xl font-bold" required><input type="number" step="0.01" id="aCourBill" value="${o['Courier Amount']||''}" placeholder="Courier Bill" class="border-2 p-2.5 rounded-xl font-bold" required></div><input type="text" id="aDocBillNo" value="${esc(o['Doc Choice Bill No']||'')}" placeholder="Doc Bill No" class="w-full border-2 p-2.5 rounded-xl font-bold"><select id="aCour" class="w-full border-2 p-2.5 rounded-xl font-bold" required>${opts}</select><div class="flex gap-2"><input type="text" id="aTrk" placeholder="Scan or Type AWB *" class="flex-1 border-2 p-2.5 rounded-xl font-bold uppercase" required><button type="button" onclick="startAwbScanner()" class="bg-slate-800 text-white px-3.5 rounded-xl"><i class="fa-solid fa-barcode"></i></button></div><div class="bg-sky-50 p-3 rounded-2xl border border-sky-200 space-y-2"><select id="aPayType" onchange="handleDispatchPayModeChange(${w})" class="w-full border-2 p-2 rounded-xl font-bold"><option value="COD" ${pType==='COD'?'selected':''}>COD</option><option value="PREPAID" ${pType==='PREPAID'?'selected':''}>PREPAID</option></select><input type="text" id="aTxnId" value="${esc(o['Transaction ID']||'')}" placeholder="UTR / Txn ID" class="w-full border-2 p-2 rounded-xl font-bold uppercase ${pType==='PREPAID'?'':'hidden'}"><div id="prepaidOverrideBox" class="hidden bg-rose-50 p-2 rounded-xl"><label class="text-[10px] font-extrabold text-rose-700">Mandatory Reason for Prepaid -> COD *</label><textarea id="aPayChangeReason" rows="2" class="w-full border p-2 rounded-lg text-xs font-bold mt-1"></textarea></div></div>`;
+        b.innerText = 'Dispatch & Notify'; b.className = 'w-full bg-emerald-600 text-white py-3.5 rounded-2xl font-extrabold mt-5';
       } else if (type === 'MarkDelivered') {
-        document.getElementById('modalTitle').innerText = 'Mark Order Delivered';
-        c.innerHTML = `<p class="text-xs font-bold text-slate-600">Confirm delivery of <b>${esc(oid)}</b>. Feedback link will be sent automatically if not already rated.</p>
-          <input type="text" id="aDelRmk" placeholder="Remarks (e.g. Confirmed via call)" class="w-full border-2 p-2.5 rounded-xl font-bold text-sm">`;
+        document.getElementById('modalTitle').innerText = 'Mark Delivered';
+        c.innerHTML = `<input type="text" id="aDelRmk" placeholder="Remarks (e.g. Confirmed via call)" class="w-full border-2 p-2.5 rounded-xl font-bold text-sm">`;
         b.innerText = 'Confirm Delivered'; b.className = 'w-full bg-teal-600 text-white py-3.5 rounded-2xl font-extrabold mt-5';
       } else if (type === 'CourierReturn') {
-        const med = parseFloat(o['Med Bill Amount']) || 0;
-        document.getElementById('modalTitle').innerText = 'Mark Courier Return';
-        c.innerHTML = `<div class="bg-rose-50 p-2.5 rounded-xl text-xs font-bold text-rose-700">Billed Medicine Value: ₹${med}</div>
-          <input type="text" id="aRetBill" placeholder="Return Bill No" class="w-full border-2 p-2.5 rounded-xl font-bold uppercase" required>
-          <input type="number" step="0.01" id="aRetVal" placeholder="Must match ₹${med}" class="w-full border-2 p-2.5 rounded-xl font-bold text-rose-600" required>
-          <textarea id="aRetRemarks" placeholder="Return Reason *" rows="2" class="w-full border-2 p-2.5 rounded-xl font-bold" required></textarea>`;
+        document.getElementById('modalTitle').innerText = 'Courier Return';
+        c.innerHTML = `<input type="text" id="aRetBill" placeholder="Return Bill No" class="w-full border-2 p-2.5 rounded-xl font-bold uppercase" required><input type="number" step="0.01" id="aRetVal" placeholder="Return Value (₹${o['Med Bill Amount']||0})" class="w-full border-2 p-2.5 rounded-xl font-bold text-rose-600" required><textarea id="aRetRemarks" placeholder="Reason *" rows="2" class="w-full border-2 p-2.5 rounded-xl font-bold" required></textarea>`;
         b.innerText = 'Save Return'; b.className = 'w-full bg-rose-600 text-white py-3.5 rounded-2xl font-extrabold mt-5';
       } else if (type === 'ApproveDoc') {
         document.getElementById('modalTitle').innerText = 'Doctor Approval';
-        c.innerHTML = `<textarea id="aRmk" placeholder="Internal Approval Remarks..." class="w-full border-2 p-2.5 rounded-xl font-bold"></textarea><input type="file" id="aDoc" accept="image/*,.pdf" class="w-full text-xs border-2 p-2 rounded-xl bg-slate-50">`;
+        c.innerHTML = `<textarea id="aRmk" placeholder="Internal Remarks..." class="w-full border-2 p-2.5 rounded-xl font-bold"></textarea><input type="file" id="aDoc" accept="image/*,.pdf" class="w-full text-xs border-2 p-2 rounded-xl bg-slate-50">`;
         b.innerText = 'Approve Order'; b.className = 'w-full theme-bg text-white py-3.5 rounded-2xl font-extrabold mt-5';
       } else if (type === 'RequestApproval') {
         document.getElementById('modalTitle').innerText = 'Request Doctor Approval';
@@ -723,198 +625,83 @@
     }
 
     async function saveWorkflowAction() {
-      stopScanner();
-      const type = document.getElementById('modalActionType').value, oid = document.getElementById('modalOrderId').value;
-
-      if (type === 'PreOrderLink') {
-        const mob = document.getElementById('poMobile').value.trim();
-        if (mob.length < 10) return Swal.fire('Invalid', 'Enter valid 10-digit mobile', 'warning');
-        closeModal('actionModal'); showLoader('Generating Short Link...');
-        try {
-          const res = await apiCall('sendPreOrderLink', { mobile: mob, nfNumber: document.getElementById('poNf').value.trim(), patientName: document.getElementById('poName').value.trim() }, session.token);
-          Swal.fire(res.success ? 'Sent!' : 'Error', res.message, res.success ? 'success' : 'error');
-        } finally { hideLoader(); } return;
+      stopScanner(); const type = document.getElementById('modalActionType').value, oid = document.getElementById('modalOrderId').value;
+      if (type === 'AddressRequest') {
+        const patientName = document.getElementById('reqName').value.trim(), nfNumber = document.getElementById('reqNf').value.trim(), mobile = document.getElementById('reqMobile').value.trim();
+        if (!patientName || !nfNumber || mobile.length < 10) return Swal.fire('Required', 'Name, NF Number & 10-digit Mobile are mandatory!', 'warning');
+        closeModal('actionModal'); showLoader('Sending Request...');
+        try { const r = await apiCall('createAddressRequest', { patientName, nfNumber, mobile }, session.token); Swal.fire(r.success ? 'Sent!' : 'Error', r.message, r.success ? 'success' : 'error'); if (r.success) fetchOrders(false); } finally { hideLoader(); } return;
       }
       if (type === 'BulkPayment') {
-        const chequeNo = document.getElementById('aCheque').value.trim(), amountReceived = document.getElementById('aReceivedAmt').value;
         closeModal('actionModal'); showLoader('Processing...');
-        try {
-          const res = await apiCall('processBulkPayment', { orderIds: Object.keys(selectedBulkMap), chequeNo, amountReceived }, session.token);
-          if (res.success) { Swal.fire('Success', res.message, 'success'); clearBulkSelection(); fetchOrders(false); } else Swal.fire('Error', res.message, 'error');
-        } finally { hideLoader(); } return;
+        try { const r = await apiCall('processBulkPayment', { orderIds: Object.keys(selectedBulkMap), chequeNo: document.getElementById('aCheque').value.trim(), amountReceived: document.getElementById('aReceivedAmt').value }, session.token); if (r.success) { Swal.fire('Success', r.message, 'success'); clearBulkSelection(); fetchOrders(false); } else Swal.fire('Error', r.message, 'error'); } finally { hideLoader(); } return;
       }
       if (type === 'VerifyUPI') {
-        const txn = document.getElementById('aVerifyTxn').value.trim();
         closeModal('actionModal'); showLoader('Verifying...');
-        try {
-          const res = await apiCall('verifyPrepaidPayment', { orderId: oid, transactionId: txn }, session.token);
-          if (res.success) { Swal.fire('Verified!', res.message, 'success'); fetchOrders(false); } else Swal.fire('Error', res.message, 'error');
-        } finally { hideLoader(); } return;
+        try { const r = await apiCall('verifyPrepaidPayment', { orderId: oid, transactionId: document.getElementById('aVerifyTxn').value.trim() }, session.token); if (r.success) { Swal.fire('Verified!', r.message, 'success'); fetchOrders(false); } else Swal.fire('Error', r.message, 'error'); } finally { hideLoader(); } return;
       }
-
       const payload = { orderId: oid, actionType: type };
-      if (type === 'SendPaymentLink') {
+      if (type === 'SendPaymentLink') { payload.medBill = document.getElementById('aMedBill').value; payload.courierBill = document.getElementById('aCourBill').value; payload.docBillNo = document.getElementById('aDocBillNo').value; }
+      else if (type === 'Dispatch') {
         payload.medBill = document.getElementById('aMedBill').value; payload.courierBill = document.getElementById('aCourBill').value; payload.docBillNo = document.getElementById('aDocBillNo').value;
-      } else if (type === 'Dispatch') {
-        payload.medBill = document.getElementById('aMedBill').value; payload.courierBill = document.getElementById('aCourBill').value;
-        payload.docBillNo = document.getElementById('aDocBillNo').value; payload.courierName = document.getElementById('aCour').value;
-        payload.trackingNo = document.getElementById('aTrk').value.trim().toUpperCase(); payload.paymentType = document.getElementById('aPayType').value;
-        payload.transactionId = document.getElementById('aTxnId').value.trim();
-        const rEl = document.getElementById('aPayChangeReason');
-        if (rEl && !document.getElementById('prepaidOverrideBox').classList.contains('hidden')) {
-          payload.paymentChangeReason = rEl.value.trim();
-          if (!payload.paymentChangeReason) return Swal.fire('Reason Required', 'Enter reason to change Prepaid Paid -> COD!', 'error');
-        }
-      } else if (type === 'MarkDelivered') {
-        payload.remarks = document.getElementById('aDelRmk').value.trim();
-      } else if (type === 'CourierReturn') {
-        payload.returnBillNo = document.getElementById('aRetBill').value.trim(); payload.returnValue = document.getElementById('aRetVal').value; payload.returnRemarks = document.getElementById('aRetRemarks').value.trim();
-      } else if (type === 'ApproveDoc') {
-        payload.remarks = document.getElementById('aRmk').value.trim();
-        const f = document.getElementById('aDoc'); if (f.files.length > 0) { showLoader('Uploading...'); payload.docFileBase64 = await fileToBase64(f.files[0]); }
-      } else if (['RejectDoc', 'Delay', 'Cancel'].includes(type)) {
-        payload.reason = document.getElementById('aRsn').value.trim();
-      }
+        payload.courierName = document.getElementById('aCour').value; payload.trackingNo = document.getElementById('aTrk').value.trim().toUpperCase(); payload.paymentType = document.getElementById('aPayType').value; payload.transactionId = document.getElementById('aTxnId').value.trim();
+        const rEl = document.getElementById('aPayChangeReason'); if (rEl && !document.getElementById('prepaidOverrideBox').classList.contains('hidden')) { payload.paymentChangeReason = rEl.value.trim(); if (!payload.paymentChangeReason) return Swal.fire('Required', 'Enter reason!', 'error'); }
+      } else if (type === 'MarkDelivered') payload.remarks = document.getElementById('aDelRmk').value.trim();
+      else if (type === 'CourierReturn') { payload.returnBillNo = document.getElementById('aRetBill').value.trim(); payload.returnValue = document.getElementById('aRetVal').value; payload.returnRemarks = document.getElementById('aRetRemarks').value.trim(); }
+      else if (type === 'ApproveDoc') { payload.remarks = document.getElementById('aRmk').value.trim(); const f = document.getElementById('aDoc'); if (f.files.length > 0) { showLoader('Uploading...'); payload.docFileBase64 = await fileToBase64(f.files[0]); } }
+      else if (['RejectDoc', 'Delay', 'Cancel'].includes(type)) payload.reason = document.getElementById('aRsn').value.trim();
 
       closeModal('actionModal'); showLoader('Updating...');
-      try {
-        const res = await apiCall('updateOrder', payload, session.token);
-        if (res.success) { Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: res.message, showConfirmButton: false, timer: 1600 }); fetchOrders(false); }
-        else Swal.fire('Error', res.message, 'error');
-      } finally { hideLoader(); }
+      try { const r = await apiCall('updateOrder', payload, session.token); if (r.success) { Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: r.message, showConfirmButton: false, timer: 1500 }); fetchOrders(false); } else Swal.fire('Error', r.message, 'error'); } finally { hideLoader(); }
     }
 
     async function fetchPatientDetails() {
       const q = document.getElementById('nfNumber').value.trim(); if (q.length < 3) return;
       const [pRes, hRes] = await Promise.all([apiCall('searchPatient', { query: q }, session.token), apiCall('getPatientHistory', { nfNumber: q }, session.token)]);
-      if (pRes.patient) {
-        document.getElementById('patientName').value = pRes.patient.patientName || ''; document.getElementById('mobile').value = pRes.patient.mobile || '';
-        document.getElementById('altMobile').value = pRes.patient.alternateMobile || ''; document.getElementById('address').value = pRes.patient.address || '';
-      }
+      if (pRes.patient) { document.getElementById('patientName').value = pRes.patient.patientName || ''; document.getElementById('mobile').value = pRes.patient.mobile || ''; document.getElementById('altMobile').value = pRes.patient.alternateMobile || ''; document.getElementById('address').value = pRes.patient.address || ''; }
       const box = document.getElementById('patientHistoryBox');
-      if (hRes.history && hRes.history.length > 0) {
-        document.getElementById('historyList').innerHTML = hRes.history.map(h => `<li>• ${esc(h.date.split(',')[0])} - <b>${esc(h.orderId)}</b> (${esc(h.status)})</li>`).join('');
-        box.classList.remove('hidden');
-      } else box.classList.add('hidden');
+      if (hRes.history && hRes.history.length > 0) { document.getElementById('historyList').innerHTML = hRes.history.map(h => `<li>• ${esc(h.date.split(',')[0])} - <b>${esc(h.orderId)}</b> (${esc(h.status)})</li>`).join(''); box.classList.remove('hidden'); } else box.classList.add('hidden');
     }
 
     async function submitOrder(e) {
       e.preventDefault(); showLoader('Creating Order...');
       try {
         const payload = {
-          nfNumber: document.getElementById('nfNumber').value.trim(), patientName: document.getElementById('patientName').value.trim(),
-          mobile: document.getElementById('mobile').value.trim(), alternateMobile: document.getElementById('altMobile').value.trim(),
-          address: document.getElementById('address').value.trim(), daysOfMeds: document.getElementById('daysOfMeds').value,
-          receptionRemarks: document.getElementById('receptionRemarks').value.trim(), selectedStaff: document.getElementById('receptionStaff').value,
-          paymentType: document.getElementById('paymentType').value
+          addressReqId: document.getElementById('addressReqId').value, nfNumber: document.getElementById('nfNumber').value.trim(), patientName: document.getElementById('patientName').value.trim(),
+          mobile: document.getElementById('mobile').value.trim(), alternateMobile: document.getElementById('altMobile').value.trim(), address: document.getElementById('address').value.trim(),
+          daysOfMeds: document.getElementById('daysOfMeds').value, receptionRemarks: document.getElementById('receptionRemarks').value.trim(), selectedStaff: document.getElementById('receptionStaff').value, paymentType: document.getElementById('paymentType').value
         };
-        const f = document.getElementById('prescriptionFile');
-        if (f.files.length > 0) { payload.fileBase64 = await fileToBase64(f.files[0]); payload.fileName = f.files[0].name; }
+        const f = document.getElementById('prescriptionFile'); if (f.files.length > 0) { payload.fileBase64 = await fileToBase64(f.files[0]); payload.fileName = f.files[0].name; }
         const res = await apiCall('submitOrder', payload, session.token);
-        if (res.success) { Swal.fire('Order Created!', res.message, 'success'); document.getElementById('newOrderForm').reset(); document.getElementById('receptionView').classList.add('hidden'); fetchOrders(false); }
-        else Swal.fire('Error', res.message, 'error');
+        if (res.success) { Swal.fire('Order Created!', res.message, 'success'); document.getElementById('newOrderForm').reset(); document.getElementById('receptionView').classList.add('hidden'); fetchOrders(false); } else Swal.fire('Error', res.message, 'error');
       } finally { hideLoader(); }
     }
 
     async function openTimeline(oid) {
-      document.getElementById('tlOrderId').innerText = 'Order ID: ' + oid;
-      document.getElementById('timelineBody').innerHTML = '<div class="text-xs text-slate-400">Loading history...</div>';
+      document.getElementById('tlOrderId').innerText = 'Order ID: ' + oid; document.getElementById('timelineBody').innerHTML = '<div class="text-xs text-slate-400">Loading...</div>';
       document.getElementById('timelineModal').classList.remove('hidden');
       const res = await apiCall('getOrderTimeline', { orderId: oid }, session.token);
-      document.getElementById('timelineBody').innerHTML = (res.timeline || []).map(t => `
-        <div class="bg-slate-50 p-3 rounded-2xl border text-xs">
-          <div class="flex justify-between font-extrabold text-slate-800"><span>${esc(t.action)}</span><span class="text-[10px] text-slate-400">${esc(t.timestamp)}</span></div>
-          <div class="text-[11px] font-bold theme-text mt-0.5"><i class="fa-solid fa-user-check mr-1"></i>Staff: ${esc(t.performedBy)} ${t.role ? '(' + esc(t.role.toUpperCase()) + ')' : ''}</div>
-          ${t.details ? `<div class="text-[11px] text-slate-600 mt-1">${esc(t.details)}</div>` : ''}
-        </div>`).join('') || '<div class="text-xs text-slate-400">No history recorded yet.</div>';
+      document.getElementById('timelineBody').innerHTML = (res.timeline || []).map(t => `<div class="bg-slate-50 p-3 rounded-2xl border text-xs"><div class="flex justify-between font-extrabold text-slate-800"><span>${esc(t.action)}</span><span class="text-[10px] text-slate-400">${esc(t.timestamp)}</span></div><div class="text-[11px] font-bold theme-text mt-0.5"><i class="fa-solid fa-user-check mr-1"></i>Staff: ${esc(t.performedBy)} ${t.role ? '(' + esc(t.role.toUpperCase()) + ')' : ''}</div>${t.details ? `<div class="text-[11px] text-slate-600 mt-1">${esc(t.details)}</div>` : ''}</div>`).join('') || '<div class="text-xs text-slate-400">No history.</div>';
     }
 
     async function openAdminModal() { document.getElementById('adminModal').classList.remove('hidden'); switchAdminTab('settings'); }
     async function switchAdminTab(tab) {
-      ['settings', 'users', 'yearend'].forEach(t => {
-        document.getElementById('adminTab-' + t).classList.toggle('hidden', t !== tab);
-        document.getElementById('tabBtn-' + t).className = t === tab ? 'px-3.5 py-2 rounded-xl theme-bg text-white' : 'px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700';
-      });
-      if (tab === 'settings') {
-        const res = await apiCall('getSettings', {}, session.token);
-        document.getElementById('settingsFormFields').innerHTML = (res.settings || []).map(s => `
-          <div class="bg-slate-50 p-2.5 rounded-xl border"><label class="text-[11px] font-extrabold">${esc(s.key)}</label><div class="text-[10px] text-slate-400 mb-1">${esc(s.description)}</div><input type="text" data-sk="${esc(s.key)}" value="${esc(s.value)}" class="w-full border p-2 rounded-lg text-xs font-bold bg-white"></div>`).join('');
-      }
-      if (tab === 'users') {
-        const res = await apiCall('getUsers', {}, session.token);
-        document.getElementById('usersList').innerHTML = (res.users || []).map(u => `
-          <div class="flex justify-between items-center bg-slate-50 p-2.5 rounded-xl border text-xs font-bold">
-            <span><b>${esc(u.name)}</b> (@${esc(u.username)} • ${esc(u.role)})</span>
-            <button onclick="toggleUserActive('${esc(u.username)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${u.active?'bg-emerald-100 text-emerald-700':'bg-rose-100 text-rose-700'}">${u.active?'Active':'Disabled'}</button>
-          </div>`).join('');
-      }
+      ['settings', 'users', 'yearend'].forEach(t => { document.getElementById('adminTab-' + t).classList.toggle('hidden', t !== tab); document.getElementById('tabBtn-' + t).className = t === tab ? 'px-3.5 py-2 rounded-xl theme-bg text-white' : 'px-3.5 py-2 rounded-xl bg-slate-100 text-slate-700'; });
+      if (tab === 'settings') { const r = await apiCall('getSettings', {}, session.token); document.getElementById('settingsFormFields').innerHTML = (r.settings || []).map(s => `<div class="bg-slate-50 p-2.5 rounded-xl border"><label class="text-[11px] font-extrabold">${esc(s.key)}</label><div class="text-[10px] text-slate-400 mb-1">${esc(s.description)}</div><input type="text" data-sk="${esc(s.key)}" value="${esc(s.value)}" class="w-full border p-2 rounded-lg text-xs font-bold bg-white"></div>`).join(''); }
+      if (tab === 'users') { const r = await apiCall('getUsers', {}, session.token); document.getElementById('usersList').innerHTML = (r.users || []).map(u => `<div class="flex justify-between items-center bg-slate-50 p-2.5 rounded-xl border text-xs font-bold"><span><b>${esc(u.name)}</b> (@${esc(u.username)} • ${esc(u.role)})</span><button onclick="toggleUserActive('${esc(u.username)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${u.active?'bg-emerald-100 text-emerald-700':'bg-rose-100 text-rose-700'}">${u.active?'Active':'Disabled'}</button></div>`).join(''); }
     }
-    async function saveSettings() {
-      const updates = {}; document.querySelectorAll('[data-sk]').forEach(el => updates[el.getAttribute('data-sk')] = el.value.trim());
-      showLoader('Saving...'); try { const r = await apiCall('saveSettings', { settings: updates }, session.token); Swal.fire(r.success ? 'Saved!' : 'Error', r.message, r.success ? 'success' : 'error'); } finally { hideLoader(); }
-    }
-    async function createUser(e) {
-      e.preventDefault(); showLoader('Creating...');
-      try {
-        const r = await apiCall('manageUser', { mode: 'create', name: document.getElementById('nuName').value.trim(), username: document.getElementById('nuUser').value.trim(), password: document.getElementById('nuPass').value.trim(), role: document.getElementById('nuRole').value }, session.token);
-        Swal.fire(r.success ? 'Created!' : 'Error', r.message, r.success ? 'success' : 'error'); if (r.success) { e.target.reset(); switchAdminTab('users'); }
-      } finally { hideLoader(); }
-    }
+    async function saveSettings() { const u = {}; document.querySelectorAll('[data-sk]').forEach(el => u[el.getAttribute('data-sk')] = el.value.trim()); showLoader('Saving...'); try { const r = await apiCall('saveSettings', { settings: u }, session.token); Swal.fire(r.success ? 'Saved!' : 'Error', r.message, r.success ? 'success' : 'error'); } finally { hideLoader(); } }
+    async function createUser(e) { e.preventDefault(); showLoader('Creating...'); try { const r = await apiCall('manageUser', { mode: 'create', name: document.getElementById('nuName').value.trim(), username: document.getElementById('nuUser').value.trim(), password: document.getElementById('nuPass').value.trim(), role: document.getElementById('nuRole').value }, session.token); Swal.fire(r.success ? 'Created!' : 'Error', r.message, r.success ? 'success' : 'error'); if (r.success) { e.target.reset(); switchAdminTab('users'); } } finally { hideLoader(); } }
     async function toggleUserActive(u) { await apiCall('manageUser', { mode: 'toggleActive', username: u }, session.token); switchAdminTab('users'); }
-    async function runYearEndClose() {
-      const c = await Swal.fire({ title: 'Confirm Year-End Close?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#e11d48' });
-      if (!c.isConfirmed) return; showLoader('Archiving...');
-      try {
-        const r = await apiCall('yearEndClose', { closingFy: document.getElementById('yeCloseFy').value, nextFy: document.getElementById('yeNextFy').value, newPrefix: document.getElementById('yePrefix').value }, session.token);
-        Swal.fire(r.success ? 'Done!' : 'Error', r.message, r.success ? 'success' : 'error'); if (r.success) { closeModal('adminModal'); initDashboard(); }
-      } finally { hideLoader(); }
-    }
+    async function runYearEndClose() { const c = await Swal.fire({ title: 'Confirm Year-End Close?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#e11d48' }); if (!c.isConfirmed) return; showLoader('Archiving...'); try { const r = await apiCall('yearEndClose', { closingFy: document.getElementById('yeCloseFy').value, nextFy: document.getElementById('yeNextFy').value, newPrefix: document.getElementById('yePrefix').value }, session.token); Swal.fire(r.success ? 'Done!' : 'Error', r.message, r.success ? 'success' : 'error'); if (r.success) { closeModal('adminModal'); initDashboardFast(); } } finally { hideLoader(); } }
+    async function exportCSV() { showLoader('Exporting...'); try { const res = await apiCall('exportOrders', getFilterPayload(), session.token); let csv = 'Order ID,Date,NF,Patient,Mobile,Alt Mobile,Status,Mode,Pay Status,Med,Courier,Total,Ref,AWB,Rating\n'; (res.orders || []).forEach(o => { const m = parseFloat(o['Med Bill Amount'])||0, c = parseFloat(o['Courier Amount'])||0; csv += [o['Order ID'], o['Filter Date'], o['NF Number'], `"${(o['Patient Name']||'').replace(/"/g,'""')}"`, o['Mobile'], o['Alternate Mobile'], o['Status'], o['Payment Type'], o['Payment Status'], m, c, m+c, `"${o['Transaction ID']||o['Cheque No']||''}"`, o['Tracking No'], o['Feedback Rating']].join(',') + '\n'; }); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); a.download = `Pharmacy_Report.csv`; a.click(); } finally { hideLoader(); } }
 
-    async function exportCSV() {
-      showLoader('Exporting...');
-      try {
-        const res = await apiCall('exportOrders', getFilterPayload(), session.token);
-        let csv = 'Order ID,Date,NF,Patient,Mobile,Alt Mobile,Status,Mode,Pay Status,Med,Courier,Total,Ref,AWB,Rating\n';
-        (res.orders || []).forEach(o => {
-          const m = parseFloat(o['Med Bill Amount'])||0, c = parseFloat(o['Courier Amount'])||0;
-          csv += [o['Order ID'], o['Filter Date'], o['NF Number'], `"${(o['Patient Name']||'').replace(/"/g,'""')}"`, o['Mobile'], o['Alternate Mobile'], o['Status'], o['Payment Type'], o['Payment Status'], m, c, m+c, `"${o['Transaction ID']||o['Cheque No']||''}"`, o['Tracking No'], o['Feedback Rating']].join(',') + '\n';
-        });
-        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); a.download = `Pharmacy_Report.csv`; a.click();
-      } finally { hideLoader(); }
-    }
-
-    // CLEAN PROFESSIONAL A5 PRINT LABEL (NO LOGO)
     function printA5Label(oid) {
       const o = currentOrders.find(x => x['Order ID'] === oid); if (!o) return;
       const med = parseFloat(o['Med Bill Amount'])||0, cour = parseFloat(o['Courier Amount'])||0, total = med + cour, pType = (o['Payment Type']||'COD').toUpperCase();
-      const payBox = pType === 'PREPAID'
-        ? `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;"><div style="font-weight:900;font-size:24px;color:#4b5563;border:4px solid #4b5563;border-radius:8px;padding:2px 12px;transform:rotate(-5deg);">PREPAID</div><div style="font-size:11px;font-weight:bold;margin-top:6px;">DO NOT COLLECT CASH</div></div>`
-        : `<div style="width:100%;"><div style="display:flex;justify-content:space-between;font-size:13px;"><span>Medicine Bill</span><span>Rs.${med.toFixed(2)}</span></div><div style="display:flex;justify-content:space-between;font-size:13px;margin-top:4px;"><span>Courier Charges</span><span>Rs.${cour.toFixed(2)}</span></div></div><div style="display:flex;justify-content:space-between;border-top:1px solid #000;padding-top:6px;width:100%;font-weight:900;font-size:16px;"><span>COD AMOUNT</span><span>Rs.${total.toFixed(2)}</span></div>`;
-
+      const payBox = pType === 'PREPAID' ? `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;"><div style="font-weight:900;font-size:24px;color:#4b5563;border:4px solid #4b5563;border-radius:8px;padding:2px 12px;transform:rotate(-5deg);">PREPAID</div><div style="font-size:11px;font-weight:bold;margin-top:6px;">DO NOT COLLECT CASH</div></div>` : `<div style="width:100%;"><div style="display:flex;justify-content:space-between;font-size:13px;"><span>Medicine Bill</span><span>Rs.${med.toFixed(2)}</span></div><div style="display:flex;justify-content:space-between;font-size:13px;margin-top:4px;"><span>Courier Charges</span><span>Rs.${cour.toFixed(2)}</span></div></div><div style="display:flex;justify-content:space-between;border-top:1px solid #000;padding-top:6px;width:100%;font-weight:900;font-size:16px;"><span>COD AMOUNT</span><span>Rs.${total.toFixed(2)}</span></div>`;
       const win = window.open('', '_blank', 'width=900,height=650');
-      win.document.write(`<!DOCTYPE html><html><head><title>A5 - ${esc(oid)}</title><style>@page{size:portrait;margin:0}*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;display:flex;justify-content:center;color:#000;-webkit-print-color-adjust:exact}.box{width:195mm;height:140mm;padding:10px;margin-top:5mm}.tbl{width:100%;height:100%;border:1.5px solid #000;display:flex;flex-direction:column}.row{display:flex;border-bottom:1.5px solid #000}.row:last-child{border-bottom:none}.col{padding:8px 12px;border-right:1.5px solid #000;display:flex;flex-direction:column}.col:last-child{border-right:none}.st{font-size:11px;color:#444;text-transform:uppercase;margin-bottom:3px;font-weight:bold}</style></head><body>
-        <div class="box"><div class="tbl">
-          <div class="row" style="padding:10px 12px;justify-content:space-between;align-items:center;">
-            <div><h1 style="font-size:24px;font-weight:900;margin:0;letter-spacing:0.5px;">NEURO FOUNDATION HOSPITAL</h1><div style="font-size:12px;font-weight:bold;letter-spacing:2px;margin-top:2px;">PHARMACY | MEDICINE DELIVERY</div></div>
-            <div style="font-size:12px;font-weight:bold;text-align:right;line-height:1.5;"><div>Hospital: ${esc(publicSettings.hospitalPhone||'9790459045')}</div><div>Medicine Orders: ${esc(publicSettings.orderPhone||'9442700703')}</div></div>
-          </div>
-          <div class="row" style="flex:1;">
-            <div class="col" style="width:44%;"><div class="st">FROM (SENDER)</div><b style="font-size:15px;">Neuro Foundation Hospital - Pharmacy</b><div style="font-size:13px;margin-top:4px;line-height:1.4;">${esc(publicSettings.hospitalAddress||'3 Roads, Salem - 636 009, Tamil Nadu, India')}</div></div>
-            <div class="col" style="width:56%;"><div class="st">TO (PATIENT / RECIPIENT)</div><div style="font-weight:900;font-size:21px;text-transform:uppercase;">${esc(o['Patient Name'])}</div><div style="font-size:13px;margin-top:3px;line-height:1.4;">${esc(o['Address'])}</div><div style="margin-top:5px;font-weight:bold;font-size:13px;">Mob: ${esc(o['Mobile'])}${o['Alternate Mobile'] ? ' | Alt: ' + esc(o['Alternate Mobile']) : ''}</div></div>
-          </div>
-          <div class="row" style="flex:1;">
-            <div class="col" style="width:44%;"><div class="st">ORDER & BILL DETAILS</div><div style="font-size:13px;line-height:1.6;">Bill No: <b>${esc(o['Doc Choice Bill No']||'N/A')}</b><br>Order ID: <b>${esc(oid)}</b><br>NF ID: <b>${esc(o['NF Number'])}</b> | Date: <b>${esc(o['Filter Date'])}</b></div></div>
-            <div class="col" style="width:56%;justify-content:center;align-items:center;"><div class="st">COURIER PARTNER & TRACKING</div><div style="font-weight:bold;font-size:14px;text-transform:uppercase;margin-bottom:6px;">${esc(o['Courier Name']||'COURIER')}</div><div style="background:#e5e7eb;border-radius:99px;padding:6px 24px;border:1px solid #9ca3af;font-weight:900;font-size:20px;letter-spacing:1px;">${esc(o['Tracking No']||'PENDING')}</div></div>
-          </div>
-          <div class="row" style="flex:1.1;">
-            <div class="col" style="width:36%;justify-content:space-between;"><div class="st">PAYMENT: ${pType}</div>${payBox}</div>
-            <div class="col" style="width:32%;justify-content:center;align-items:center;text-align:center;"><div class="st">PACKAGE CONTENT</div><div style="font-weight:900;font-size:16px;margin-top:6px;">MEDICINES</div><div style="font-size:11px;margin-top:4px;">HANDLE WITH CARE</div></div>
-            <div class="col" style="width:32%;"><div class="st">RETURN IF UNDELIVERED</div><b style="font-size:13px;">Neuro Foundation Hospital</b><div style="font-size:12px;margin-top:3px;line-height:1.3;">3 Roads, Salem - 636 009,<br>Tamil Nadu, India</div><b style="font-size:12px;margin-top:3px;">9790459045</b></div>
-          </div>
-          <div class="row" style="padding:7px 12px;justify-content:space-between;font-size:12px;font-weight:bold;">
-            <div>Keep Dry</div><div>Handle with Care</div><div>Store in Cool & Dry Place</div><div>Do Not Open</div>
-          </div>
-        </div></div><script>window.onload=()=>setTimeout(()=>window.print(),500)<\/script></body></html>`);
+      win.document.write(`<!DOCTYPE html><html><head><title>A5 - ${esc(oid)}</title><style>@page{size:portrait;margin:0}*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;display:flex;justify-content:center;color:#000;-webkit-print-color-adjust:exact}.box{width:195mm;height:140mm;padding:10px;margin-top:5mm}.tbl{width:100%;height:100%;border:1.5px solid #000;display:flex;flex-direction:column}.row{display:flex;border-bottom:1.5px solid #000}.row:last-child{border-bottom:none}.col{padding:8px 12px;border-right:1.5px solid #000;display:flex;flex-direction:column}.col:last-child{border-right:none}.st{font-size:11px;color:#444;text-transform:uppercase;margin-bottom:3px;font-weight:bold}</style></head><body><div class="box"><div class="tbl"><div class="row" style="padding:10px 12px;justify-content:space-between;align-items:center;"><div><h1 style="font-size:24px;font-weight:900;margin:0;">NEURO FOUNDATION HOSPITAL</h1><div style="font-size:12px;font-weight:bold;letter-spacing:2px;margin-top:2px;">PHARMACY | MEDICINE DELIVERY</div></div><div style="font-size:12px;font-weight:bold;text-align:right;line-height:1.5;"><div>Hospital: ${esc(publicSettings.hospitalPhone||'9790459045')}</div><div>Medicine Orders: ${esc(publicSettings.orderPhone||'9442700703')}</div></div></div><div class="row" style="flex:1;"><div class="col" style="width:44%;"><div class="st">FROM (SENDER)</div><b style="font-size:15px;">Neuro Foundation Hospital - Pharmacy</b><div style="font-size:13px;margin-top:4px;line-height:1.4;">${esc(publicSettings.hospitalAddress||'3 Roads, Salem - 636 009, Tamil Nadu, India')}</div></div><div class="col" style="width:56%;"><div class="st">TO (PATIENT / RECIPIENT)</div><div style="font-weight:900;font-size:21px;text-transform:uppercase;">${esc(o['Patient Name'])}</div><div style="font-size:13px;margin-top:3px;line-height:1.4;">${esc(o['Address'])}</div><div style="margin-top:5px;font-weight:bold;font-size:13px;">Mob: ${esc(o['Mobile'])}${o['Alternate Mobile'] ? ' | Alt: ' + esc(o['Alternate Mobile']) : ''}</div></div></div><div class="row" style="flex:1;"><div class="col" style="width:44%;"><div class="st">ORDER & BILL DETAILS</div><div style="font-size:13px;line-height:1.6;">Bill No: <b>${esc(o['Doc Choice Bill No']||'N/A')}</b><br>Order ID: <b>${esc(oid)}</b><br>NF ID: <b>${esc(o['NF Number'])}</b> | Date: <b>${esc(o['Filter Date'])}</b></div></div><div class="col" style="width:56%;justify-content:center;align-items:center;"><div class="st">COURIER PARTNER & TRACKING</div><div style="font-weight:bold;font-size:14px;text-transform:uppercase;margin-bottom:6px;">${esc(o['Courier Name']||'COURIER')}</div><div style="background:#e5e7eb;border-radius:99px;padding:6px 24px;border:1px solid #9ca3af;font-weight:900;font-size:20px;letter-spacing:1px;">${esc(o['Tracking No']||'PENDING')}</div></div></div><div class="row" style="flex:1.1;"><div class="col" style="width:36%;justify-content:space-between;"><div class="st">PAYMENT: ${pType}</div>${payBox}</div><div class="col" style="width:32%;justify-content:center;align-items:center;text-align:center;"><div class="st">PACKAGE CONTENT</div><div style="font-weight:900;font-size:16px;margin-top:6px;">MEDICINES</div><div style="font-size:11px;margin-top:4px;">HANDLE WITH CARE</div></div><div class="col" style="width:32%;"><div class="st">RETURN IF UNDELIVERED</div><b style="font-size:13px;">Neuro Foundation Hospital</b><div style="font-size:12px;margin-top:3px;line-height:1.3;">3 Roads, Salem - 636 009,<br>Tamil Nadu, India</div><b style="font-size:12px;margin-top:3px;">9790459045</b></div></div><div class="row" style="padding:7px 12px;justify-content:space-between;font-size:12px;font-weight:bold;"><div>Keep Dry</div><div>Handle with Care</div><div>Store in Cool & Dry Place</div><div>Do Not Open</div></div></div></div><script>window.onload=()=>setTimeout(()=>window.print(),500)<\/script></body></html>`);
       win.document.close();
     }
 
