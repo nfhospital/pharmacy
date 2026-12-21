@@ -198,7 +198,7 @@
       <h3 id="modalTitle" class="font-extrabold text-lg mb-4 text-slate-800">Action</h3>
       <input type="hidden" id="modalOrderId"><input type="hidden" id="modalActionType">
       <div id="modalContent" class="space-y-3"></div>
-      <div id="qrReaderBox" class="hidden mt-3 rounded-2xl overflow-hidden border-2 border-teal-400"></div>
+      <div id="qrReaderBox" class="hidden mt-3 rounded-2xl overflow-hidden border-2 border-teal-400 bg-black min-h-[260px]"></div>
       <button id="modalSubmitBtn" onclick="saveWorkflowAction()" class="w-full text-white py-3.5 rounded-2xl font-extrabold mt-5 shadow-lg"></button>
     </div>
   </div>
@@ -599,34 +599,50 @@ async function startAwbScanner() {
       await stopScanner();
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        return Swal.fire('No Camera', 'Camera illa. USB scanner use panna AWB box-la click panni direct-aa scan pannunga.', 'info');
+        return Swal.fire('Camera Unavailable', 'HTTPS browser-la open pannunga, illana manual-aa AWB type pannunga.', 'warning');
       }
 
+      box.classList.remove('hidden');
+      box.innerHTML = '<div class="text-white text-xs font-bold text-center py-24">Opening Back Camera...</div>';
+
+      // Short delay so browser paints the box dimensions before camera starts
+      await new Promise(r => setTimeout(r, 150));
+
       try {
-        const cameras = await Html5Qrcode.getCameras();
-        if (!cameras || cameras.length === 0) {
-          return Swal.fire('No Camera Found', 'Indha PC-la camera illa. USB barcode scanner use panna AWB box-la direct-aa scan pannunga.', 'info');
-        }
-
-        // Mobile-na back camera, PC-na available webcam auto-select aagum
-        const backCam = cameras.find(c => /back|rear|environment/i.test(c.label));
-        const camId = backCam ? backCam.id : cameras[0].id;
-
-        box.classList.remove('hidden');
+        box.innerHTML = '';
         html5Qr = new Html5Qrcode('qrReaderBox');
+        const config = {
+          fps: 10,
+          qrbox: { width: 250, height: 110 },
+          aspectRatio: 1.333
+        };
+
         await html5Qr.start(
-          camId,
-          { fps: 10, qrbox: { width: 220, height: 100 } },
+          { facingMode: 'environment' },
+          config,
           (txt) => {
             document.getElementById('aTrk').value = txt.trim().toUpperCase();
-            Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'Scanned: ' + txt, showConfirmButton: false, timer: 1500 });
+            Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'AWB Scanned: ' + txt, showConfirmButton: false, timer: 1500 });
             stopScanner();
           },
           () => {}
         );
       } catch (err) {
+        // Fallback: Try default camera if 'environment' fails (e.g., PC webcam)
+        try {
+          const cams = await Html5Qrcode.getCameras();
+          if (cams && cams.length > 0) {
+            await html5Qr.start(cams[0].id, { fps: 10, qrbox: { width: 240, height: 110 } }, (txt) => {
+              document.getElementById('aTrk').value = txt.trim().toUpperCase();
+              Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'AWB Scanned: ' + txt, showConfirmButton: false, timer: 1500 });
+              stopScanner();
+            }, () => {});
+            return;
+          }
+        } catch (e2) {}
+
         await stopScanner();
-        Swal.fire('Camera Blocked', 'Camera permission please allow, or USB scanner / or manual type.', 'warning');
+        Swal.fire('Camera Error', 'Camera open aagala: ' + (err.message || err), 'error');
       }
     }
 
@@ -643,12 +659,6 @@ async function startAwbScanner() {
         box.innerHTML = '';
         box.classList.add('hidden');
       }
-    }
-    function toggleBulkOrder(oid, paise, chk) { if (chk) selectedBulkMap[oid] = paise; else delete selectedBulkMap[oid]; updateBulkBar(); }
-    function clearBulkSelection() { selectedBulkMap = {}; updateBulkBar(); renderOrderCards(); }
-    function updateBulkBar() {
-      const ids = Object.keys(selectedBulkMap), bar = document.getElementById('accountsBulkBar');
-      if (ids.length > 0) { document.getElementById('selCount').innerText = ids.length; document.getElementById('selTotal').innerText = (ids.reduce((s, id) => s + selectedBulkMap[id], 0) / 100).toFixed(2); bar.classList.remove('hidden'); } else bar.classList.add('hidden');
     }
     function openBulkPaymentModal() {
       const ids = Object.keys(selectedBulkMap), expected = (ids.reduce((s, id) => s + selectedBulkMap[id], 0) / 100).toFixed(2);
