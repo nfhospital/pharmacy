@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-  <title>Neuro Foundation - Pharmacy Portal v2.3</title>
+  <title>Neuro Foundation - Pharmacy Portal v2.4</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -35,7 +35,7 @@
       <div class="text-center mb-6">
         <img src="logo.png" alt="Logo" onerror="this.style.display='none'" class="w-16 h-16 mx-auto mb-2 object-contain">
         <h1 class="text-2xl font-extrabold text-slate-800">Neuro Foundation</h1>
-        <p class="text-xs text-teal-600 font-bold uppercase tracking-wider mt-0.5">Pharmacy Order Portal v2.3</p>
+        <p class="text-xs text-teal-600 font-bold uppercase tracking-wider mt-0.5">Pharmacy Order Portal v2.4</p>
       </div>
       <form onsubmit="handleLogin(event)" class="space-y-4">
         <input type="text" id="username" placeholder="Username" class="w-full border-2 border-slate-200 rounded-2xl p-3.5 focus-theme font-bold text-sm" required>
@@ -96,12 +96,12 @@
         <div id="pendingAddrList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
       </div>
 
-      <!-- COORDINATOR QUICK TABS -->
+      <!-- COORDINATOR QUICK TABS (No duplicate dropdown below!) -->
       <div id="coordQuickTabs" class="hidden flex gap-2 mb-4 overflow-x-auto pb-1">
-        <button onclick="setCoordTab('Pending Doctor Approval')" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-orange-500 text-white shadow">⏳ Pending Approval</button>
-        <button onclick="setCoordTab('Doctor Approved')" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-teal-700 border-2 border-teal-200">✅ Doctor Approved</button>
-        <button onclick="setCoordTab('Doctor Rejected')" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-rose-600 border-2 border-rose-200">❌ Doctor Rejected</button>
-        <button onclick="setCoordTab('All')" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-600 border-2 border-slate-200">📋 All</button>
+        <button onclick="setCoordTab('Pending Doctor Approval')" id="ctab-Pending" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-orange-500 text-white shadow">⏳ Pending Approval</button>
+        <button onclick="setCoordTab('Doctor Approved')" id="ctab-Approved" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-teal-700 border-2 border-teal-200">✅ Doctor Approved</button>
+        <button onclick="setCoordTab('Doctor Rejected')" id="ctab-Rejected" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-rose-600 border-2 border-rose-200">❌ Doctor Rejected</button>
+        <button onclick="setCoordTab('All')" id="ctab-All" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-600 border-2 border-slate-200">📋 All</button>
       </div>
 
       <!-- RECEPTION CREATE / APPROVE ORDER FORM -->
@@ -156,7 +156,7 @@
           <div class="flex items-center gap-1.5 bg-slate-50 p-2 rounded-xl border text-xs font-bold"><span class="text-slate-400">Month:</span><input type="month" id="monthFilter" class="bg-transparent flex-1 outline-none" onchange="handleMonthFilter()"></div>
           <button onclick="clearAllFilters()" class="bg-white border-2 theme-border theme-text px-3 py-2 rounded-xl text-xs font-extrabold hover:bg-teal-50"><i class="fa-solid fa-eraser mr-1"></i> Reset Filters</button>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <div id="dropdownFilterRow" class="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <select id="statusFilter" class="border-2 border-slate-200 p-2.5 rounded-xl focus-theme font-bold text-xs text-slate-700" onchange="currentPage=1;fetchOrders(true)"></select>
           <select id="payModeFilter" class="border-2 border-slate-200 p-2.5 rounded-xl focus-theme font-bold text-xs text-slate-700" onchange="currentPage=1;fetchOrders(true)">
             <option value="All">Payment Mode: All</option><option value="COD">COD Only</option><option value="PREPAID">PREPAID Only</option>
@@ -261,7 +261,7 @@
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
     async function runSetup() {
-      showLoader('Upgrading System to v2.3...');
+      showLoader('Upgrading System to v2.4...');
       try { const r = await apiCall('setupSystem'); Swal.fire(r.success ? 'Success' : 'Error', r.message, r.success ? 'success' : 'error'); }
       finally { hideLoader(); }
     }
@@ -280,33 +280,53 @@
 
     function logout() {
       if (session && session.token) apiCall('logout', {}, session.token).catch(() => {});
-      localStorage.removeItem('nfPharmacySessionV2'); localStorage.removeItem('nfCacheV23');
+      localStorage.removeItem('nfPharmacySessionV2'); localStorage.removeItem('nfCacheV24');
       clearInterval(autoSyncTimer); session = null;
       document.getElementById('appScreen').classList.add('hidden'); document.getElementById('authScreen').classList.remove('hidden');
       document.getElementById('password').value = '';
     }
 
     function configureRoleFilters(role) {
-      const sf = document.getElementById('statusFilter'), pm = document.getElementById('payModeFilter'), ps = document.getElementById('payStatusFilter');
+      const sf = document.getElementById('statusFilter'), pm = document.getElementById('payModeFilter'), ps = document.getElementById('payStatusFilter'), row = document.getElementById('dropdownFilterRow');
       document.getElementById('coordQuickTabs').classList.toggle('hidden', role !== 'coordinator');
+
       if (role === 'coordinator') {
-        sf.innerHTML = `<option value="Pending Doctor Approval">Pending Doctor Approval</option><option value="Doctor Approved">Doctor Approved</option><option value="Doctor Rejected">Doctor Rejected</option><option value="All">All Coordinator Orders</option>`;
-        pm.classList.add('hidden'); ps.classList.add('hidden');
-      } else if (role === 'accounts') {
-        sf.innerHTML = `<option value="Payment Pending">Payment Pending (Shipped)</option><option value="Payment Received">Payment Received</option><option value="Courier Returned">Courier Returned</option><option value="All">All Orders</option>`;
-        pm.classList.remove('hidden'); ps.classList.remove('hidden');
-      } else if (role === 'pharmacy') {
-        sf.innerHTML = `<option value="All">All Pharmacy Statuses</option><option value="Order Received">Order Received</option><option value="Pending Doctor Approval">Waiting Approval</option><option value="Doctor Approved">Doctor Approved</option><option value="Courier Sent">Dispatched</option><option value="Patient Notified">Patient Notified</option><option value="Delivered">Delivered</option><option value="Delivery Issue">Delivery Issue</option><option value="Courier Returned">Courier Returned</option><option value="Delayed">Delayed</option>`;
-        pm.classList.remove('hidden'); ps.classList.remove('hidden');
+        sf.innerHTML = `<option value="Pending Doctor Approval">Pending Doctor Approval</option><option value="Doctor Approved">Doctor Approved</option><option value="Doctor Rejected">Doctor Rejected</option><option value="All">All</option>`;
+        row.classList.add('hidden'); // Hide duplicate dropdown row for Coordinator
+        highlightCoordTab('Pending Doctor Approval');
       } else {
-        sf.innerHTML = `<option value="All">Status: All</option><option value="Order Received">Order Received</option><option value="Pending Doctor Approval">Pending Doctor Approval</option><option value="Doctor Approved">Doctor Approved</option><option value="Doctor Rejected">Doctor Rejected</option><option value="Courier Sent">Courier Sent</option><option value="Patient Notified">Patient Notified</option><option value="Delivered">Delivered</option><option value="Delivery Issue">Delivery Issue</option><option value="Payment Pending">Payment Pending</option><option value="Payment Received">Payment Received</option><option value="Courier Returned">Courier Returned</option><option value="Delayed">Delayed</option><option value="Cancelled">Cancelled</option>`;
+        row.classList.remove('hidden');
         pm.classList.remove('hidden'); ps.classList.remove('hidden');
+        if (role === 'accounts') {
+          sf.innerHTML = `<option value="Payment Pending">Payment Pending (Shipped)</option><option value="Payment Received">Payment Received</option><option value="Courier Returned">Courier Returned</option><option value="All">All Orders</option>`;
+        } else if (role === 'pharmacy') {
+          sf.innerHTML = `<option value="All">All Pharmacy Statuses</option><option value="Order Received">Order Received</option><option value="Pending Doctor Approval">Waiting Approval</option><option value="Doctor Approved">Doctor Approved</option><option value="Courier Sent">Dispatched</option><option value="Patient Notified">Patient Notified</option><option value="Delivered">Delivered</option><option value="Delivery Issue">Delivery Issue</option><option value="Courier Returned">Courier Returned</option><option value="Delayed">Delayed</option>`;
+        } else {
+          sf.innerHTML = `<option value="All">Status: All</option><option value="Order Received">Order Received</option><option value="Pending Doctor Approval">Pending Doctor Approval</option><option value="Doctor Approved">Doctor Approved</option><option value="Doctor Rejected">Doctor Rejected</option><option value="Courier Sent">Courier Sent</option><option value="Patient Notified">Patient Notified</option><option value="Delivered">Delivered</option><option value="Delivery Issue">Delivery Issue</option><option value="Payment Pending">Payment Pending</option><option value="Payment Received">Payment Received</option><option value="Courier Returned">Courier Returned</option><option value="Delayed">Delayed</option><option value="Cancelled">Cancelled</option>`;
+        }
       }
     }
 
-    function setCoordTab(st) { document.getElementById('statusFilter').value = st; currentPage = 1; fetchOrders(true); }
+    function highlightCoordTab(st) {
+      const map = {
+        'Pending Doctor Approval': { id: 'ctab-Pending', active: 'bg-orange-500 text-white shadow', idle: 'bg-white text-orange-600 border-2 border-orange-200' },
+        'Doctor Approved': { id: 'ctab-Approved', active: 'bg-teal-600 text-white shadow', idle: 'bg-white text-teal-700 border-2 border-teal-200' },
+        'Doctor Rejected': { id: 'ctab-Rejected', active: 'bg-rose-500 text-white shadow', idle: 'bg-white text-rose-600 border-2 border-rose-200' },
+        'All': { id: 'ctab-All', active: 'bg-slate-700 text-white shadow', idle: 'bg-white text-slate-600 border-2 border-slate-200' }
+      };
+      Object.keys(map).forEach(k => {
+        const el = document.getElementById(map[k].id);
+        if (el) el.className = 'px-4 py-2 rounded-xl text-xs font-extrabold transition ' + (k === st ? map[k].active : map[k].idle);
+      });
+    }
 
-    // ULTRA-FAST SINGLE-CALL INIT + INSTANT CACHE RENDER
+    function setCoordTab(st) {
+      document.getElementById('statusFilter').value = st;
+      highlightCoordTab(st);
+      currentPage = 1;
+      fetchOrders(true);
+    }
+
     async function initDashboardFast() {
       document.getElementById('authScreen').classList.add('hidden');
       document.getElementById('appScreen').classList.remove('hidden');
@@ -319,21 +339,20 @@
       document.getElementById('receptionView').classList.add('hidden');
       document.getElementById('adminPanelBtn').classList.toggle('hidden', session.role !== 'admin');
 
-      if (session.role === 'coordinator') {
+      // Coordinator & Pharmacy default to ALL DATES so pending orders are never missed!
+      if (session.role === 'coordinator' || session.role === 'pharmacy') {
         document.getElementById('fromDate').value = ''; document.getElementById('toDate').value = '';
       } else {
         const today = new Date().toISOString().split('T')[0];
         document.getElementById('fromDate').value = today; document.getElementById('toDate').value = today;
       }
 
-      // 1. Instant 0.1s Paint from Cache (if available)
       try {
-        const cached = JSON.parse(localStorage.getItem('nfCacheV23') || 'null');
+        const cached = JSON.parse(localStorage.getItem('nfCacheV24') || 'null');
         if (cached && cached.role === session.role) applyOrdersResponse(cached.ordersData);
         else showLoader('Loading Dashboard...');
       } catch (e) { showLoader('Loading Dashboard...'); }
 
-      // 2. Single-Call Live Sync
       try {
         const res = await apiCall('getDashboardBundle', getFilterPayload(), session.token);
         if (res.authError) { hideLoader(); return logout(); }
@@ -348,7 +367,7 @@
         }
         applyOrdersResponse(res.ordersData);
         renderPendingAddresses(res.pendingAddressRequests || []);
-        localStorage.setItem('nfCacheV23', JSON.stringify({ role: session.role, ordersData: res.ordersData }));
+        localStorage.setItem('nfCacheV24', JSON.stringify({ role: session.role, ordersData: res.ordersData }));
 
         clearInterval(autoSyncTimer);
         autoSyncTimer = setInterval(() => fetchOrders(false), 60000);
@@ -376,7 +395,6 @@
       } else pBar.classList.add('hidden');
     }
 
-    // RENDER PENDING ADDRESS REQUESTS FOR RECEPTION VERIFICATION
     function renderPendingAddresses(list) {
       pendingAddrList = list || [];
       const sec = document.getElementById('pendingAddrSection');
@@ -394,31 +412,29 @@
           <div class="font-bold text-slate-500">Mob: ${esc(r.mobile)}${r.alternateMobile ? ' | Alt: ' + esc(r.alternateMobile) : ''}</div>
           ${r.address ? `<div class="mt-1 text-slate-700 font-semibold bg-white p-2 rounded-xl border">${esc(r.address)}</div>` : '<div class="mt-1 text-slate-400 italic">Waiting for patient to submit address...</div>'}
           ${isReady ? `
-  <div class="flex gap-2 mt-2">
-    <button onclick="approveAddressToOrder('${esc(r.reqId)}')" class="flex-1 bg-emerald-600 text-white py-2 rounded-xl font-extrabold shadow hover:bg-emerald-700"><i class="fa-solid fa-check-double mr-1"></i> Verify & Create</button>
-    <button onclick="rejectAddressReq('${esc(r.reqId)}')" class="bg-rose-100 text-rose-600 px-3 py-2 rounded-xl font-extrabold hover:bg-rose-200"><i class="fa-solid fa-xmark"></i> Reject</button>
-  </div>` : `
-  <button onclick="rejectAddressReq('${esc(r.reqId)}')" class="mt-2 w-full bg-rose-50 text-rose-600 py-1.5 rounded-xl text-[11px] font-extrabold border border-rose-200 hover:bg-rose-100"><i class="fa-solid fa-xmark mr-1"></i> Cancel / Reject Request</button>`}
+            <div class="flex gap-2 mt-2">
+              <button onclick="approveAddressToOrder('${esc(r.reqId)}')" class="flex-1 bg-emerald-600 text-white py-2 rounded-xl font-extrabold shadow hover:bg-emerald-700"><i class="fa-solid fa-check-double mr-1"></i> Verify & Create</button>
+              <button onclick="rejectAddressReq('${esc(r.reqId)}')" class="bg-rose-100 text-rose-600 px-3 py-2 rounded-xl font-extrabold hover:bg-rose-200"><i class="fa-solid fa-xmark"></i> Reject</button>
+            </div>` : `
+            <button onclick="rejectAddressReq('${esc(r.reqId)}')" class="mt-2 w-full bg-rose-50 text-rose-600 py-1.5 rounded-xl text-[11px] font-extrabold border border-rose-200 hover:bg-rose-100"><i class="fa-solid fa-xmark mr-1"></i> Cancel / Reject Request</button>`}
         </div>`;
       }).join('');
     }
-async function rejectAddressReq(reqId) {
-  const { value: reason, isConfirmed } = await Swal.fire({
-    title: 'Reject Address Request?',
-    input: 'text',
-    inputPlaceholder: 'Enter reason (optional)...',
-    showCancelButton: true,
-    confirmButtonColor: '#e11d48',
-    confirmButtonText: 'Yes, Reject'
-  });
-  if (!isConfirmed) return;
-  showLoader('Rejecting...');
-  try {
-    const r = await apiCall('rejectAddressRequest', { reqId, reason: reason || '' }, session.token);
-    if (r.success) { Swal.fire('Rejected', r.message, 'success'); fetchOrders(false); }
-    else Swal.fire('Error', r.message, 'error');
-  } finally { hideLoader(); }
-}
+
+    async function rejectAddressReq(reqId) {
+      const { value: reason, isConfirmed } = await Swal.fire({
+        title: 'Reject Address Request?', input: 'text', inputPlaceholder: 'Enter reason (optional)...',
+        showCancelButton: true, confirmButtonColor: '#e11d48', confirmButtonText: 'Yes, Reject'
+      });
+      if (!isConfirmed) return;
+      showLoader('Rejecting...');
+      try {
+        const r = await apiCall('rejectAddressRequest', { reqId, reason: reason || '' }, session.token);
+        if (r.success) { Swal.fire('Rejected', r.message, 'success'); fetchOrders(false); }
+        else Swal.fire('Error', r.message, 'error');
+      } finally { hideLoader(); }
+    }
+
     function openFreshOrderForm() {
       document.getElementById('newOrderForm').reset();
       document.getElementById('addressReqId').value = '';
@@ -452,6 +468,7 @@ async function rejectAddressReq(reqId) {
       document.getElementById('globalSearch').value = ''; document.getElementById('fromDate').value = ''; document.getElementById('toDate').value = '';
       document.getElementById('monthFilter').value = ''; document.getElementById('statusFilter').selectedIndex = 0;
       document.getElementById('payModeFilter').value = 'All'; document.getElementById('payStatusFilter').value = 'All';
+      if (session && session.role === 'coordinator') highlightCoordTab('Pending Doctor Approval');
       currentPage = 1; fetchOrders(true);
     }
     function getFilterPayload() {
@@ -492,7 +509,6 @@ async function rejectAddressReq(reqId) {
           if (['reception', 'admin'].includes(session.role) && !['Courier Sent', 'Patient Notified', 'Delivered', 'Cancelled'].includes(status)) {
             actions += `<button onclick="sendAddressLink('${esc(oid)}')" class="flex-1 bg-sky-600 text-white py-2 rounded-xl text-xs font-extrabold shadow"><i class="fa-solid fa-location-dot"></i> Address Link</button>`;
           }
-          // UPI LINK RESTRICTED TO PHARMACY & ADMIN ONLY (HIDDEN FOR RECEPTION)
           if (['pharmacy', 'admin'].includes(session.role) && !['Courier Sent', 'Patient Notified', 'Delivered', 'Cancelled', 'Courier Returned', 'Doctor Rejected'].includes(status) && pStat !== 'Received') {
             actions += `<button onclick="openActionModal('SendPaymentLink','${esc(oid)}')" class="flex-1 bg-purple-600 text-white py-2 rounded-xl text-xs font-extrabold shadow"><i class="fa-solid fa-qrcode"></i> UPI Link</button>`;
           }
@@ -509,7 +525,6 @@ async function rejectAddressReq(reqId) {
             actions += `<button onclick="openActionModal('ApproveDoc','${esc(oid)}')" class="flex-1 theme-bg text-white py-2 rounded-xl text-xs font-extrabold shadow"><i class="fa-solid fa-check"></i> Approve</button>
                         <button onclick="openActionModal('RejectDoc','${esc(oid)}')" class="flex-1 bg-rose-500 text-white py-2 rounded-xl text-xs font-extrabold shadow"><i class="fa-solid fa-xmark"></i> Reject</button>`;
           }
-          // RECEPTION CAN APPROVE / VERIFY UPI PAYMENT
           if (['reception', 'accounts', 'pharmacy', 'admin'].includes(session.role) && pStat === 'Verification Pending') {
             actions += `<button onclick="verifyUpiModal('${esc(oid)}')" class="w-full bg-emerald-600 text-white py-2 rounded-xl text-xs font-extrabold shadow animate-pulse"><i class="fa-solid fa-check-double"></i> Verify UPI & Mark Paid</button>`;
           }
@@ -563,12 +578,11 @@ async function rejectAddressReq(reqId) {
       }).join('');
     }
 
-    // PRE-ORDER ADDRESS REQUEST MODAL (NAME, NF, MOBILE MANDATORY)
     function openPreOrderModal() {
       document.getElementById('modalActionType').value = 'AddressRequest';
       document.getElementById('modalTitle').innerText = 'Request Patient Delivery Address';
       document.getElementById('modalContent').innerHTML = `
-        <p class="text-xs font-bold text-slate-500">Patient will receive a link to enter ONLY their GPS Address & Alternate Number. You can verify & approve before creating the order.</p>
+        <p class="text-xs font-bold text-slate-500">Patient will receive a one-time link to enter ONLY their GPS Address & Alternate Number. You can verify & approve before creating the order.</p>
         <input type="text" id="reqName" placeholder="Patient Full Name *" class="w-full border-2 p-3 rounded-xl font-bold text-sm" required>
         <input type="text" id="reqNf" placeholder="NF Number *" class="w-full border-2 p-3 rounded-xl font-bold uppercase text-sm" required>
         <input type="tel" id="reqMobile" placeholder="WhatsApp Mobile (10 digits) *" pattern="[0-9]{10,12}" class="w-full border-2 p-3 rounded-xl font-bold text-sm" required>`;
