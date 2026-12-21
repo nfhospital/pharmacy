@@ -681,7 +681,7 @@
         payload.medBill = document.getElementById('aMedBill').value; payload.courierBill = document.getElementById('aCourBill').value; payload.docBillNo = document.getElementById('aDocBillNo').value;
         payload.courierName = document.getElementById('aCour').value; payload.trackingNo = document.getElementById('aTrk').value.trim().toUpperCase(); payload.paymentType = document.getElementById('aPayType').value; payload.transactionId = document.getElementById('aTxnId').value.trim();
         if (payload.paymentType === 'PREPAID' && !payload.transactionId) {
-  return Swal.fire('Transaction ID Required', 'PREPAID order-a UTR / Transaction ID illama dispatch panna mudiyathu!', 'error');
+  return Swal.fire('Transaction ID Required', 'PREPAID order-a UTR / Transaction ID Must for Dispatch', 'error');
 }
         const rEl = document.getElementById('aPayChangeReason'); if (rEl && !document.getElementById('prepaidOverrideBox').classList.contains('hidden')) { payload.paymentChangeReason = rEl.value.trim(); if (!payload.paymentChangeReason) return Swal.fire('Required', 'Enter reason!', 'error'); }
       } else if (type === 'MarkDelivered') payload.remarks = document.getElementById('aDelRmk').value.trim();
