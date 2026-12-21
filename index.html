@@ -594,12 +594,56 @@
       showLoader('Sending Link...'); try { const r = await apiCall('updateOrder', { orderId: oid, actionType: 'SendAddressLink' }, session.token); Swal.fire(r.success ? 'Sent!' : 'Error', r.message, r.success ? 'success' : 'error'); } finally { hideLoader(); }
     }
 
-    function startAwbScanner() {
-      const box = document.getElementById('qrReaderBox'); box.classList.remove('hidden'); stopScanner();
-      html5Qr = new Html5Qrcode('qrReaderBox');
-      html5Qr.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 240, height: 120 } }, (txt) => { document.getElementById('aTrk').value = txt.trim().toUpperCase(); stopScanner(); }, () => {}).catch(() => { box.classList.add('hidden'); });
+async function startAwbScanner() {
+      const box = document.getElementById('qrReaderBox');
+      await stopScanner();
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        return Swal.fire('No Camera', 'Camera illa. USB scanner use panna AWB box-la click panni direct-aa scan pannunga.', 'info');
+      }
+
+      try {
+        const cameras = await Html5Qrcode.getCameras();
+        if (!cameras || cameras.length === 0) {
+          return Swal.fire('No Camera Found', 'Indha PC-la camera illa. USB barcode scanner use panna AWB box-la direct-aa scan pannunga.', 'info');
+        }
+
+        // Mobile-na back camera, PC-na available webcam auto-select aagum
+        const backCam = cameras.find(c => /back|rear|environment/i.test(c.label));
+        const camId = backCam ? backCam.id : cameras[0].id;
+
+        box.classList.remove('hidden');
+        html5Qr = new Html5Qrcode('qrReaderBox');
+        await html5Qr.start(
+          camId,
+          { fps: 10, qrbox: { width: 220, height: 100 } },
+          (txt) => {
+            document.getElementById('aTrk').value = txt.trim().toUpperCase();
+            Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'Scanned: ' + txt, showConfirmButton: false, timer: 1500 });
+            stopScanner();
+          },
+          () => {}
+        );
+      } catch (err) {
+        await stopScanner();
+        Swal.fire('Camera Blocked', 'Camera permission allow pannunga, illana USB scanner / manual type use pannunga.', 'warning');
+      }
     }
-    function stopScanner() { if (html5Qr) { html5Qr.stop().then(() => { html5Qr.clear(); html5Qr = null; }).catch(() => { html5Qr = null; }); } document.getElementById('qrReaderBox').classList.add('hidden'); }
+
+    async function stopScanner() {
+      if (html5Qr) {
+        try {
+          if (html5Qr.isScanning) await html5Qr.stop();
+          html5Qr.clear();
+        } catch (e) {}
+        html5Qr = null;
+      }
+      const box = document.getElementById('qrReaderBox');
+      if (box) {
+        box.innerHTML = '';
+        box.classList.add('hidden');
+      }
+    }
     function toggleBulkOrder(oid, paise, chk) { if (chk) selectedBulkMap[oid] = paise; else delete selectedBulkMap[oid]; updateBulkBar(); }
     function clearBulkSelection() { selectedBulkMap = {}; updateBulkBar(); renderOrderCards(); }
     function updateBulkBar() {
